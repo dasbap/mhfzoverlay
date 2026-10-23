@@ -449,7 +449,7 @@ public partial class MainWindow : Window
     /// </summary>
     public void CheckGameState()
     {
-        var processID = this.m.GetProcIdFromName("mhf");
+        var processID = GameProcess.GetId();
 
         // https://stackoverflow.com/questions/12372534/how-to-get-a-process-window-class-name-from-c
         var pidToSearch = processID;
@@ -2753,7 +2753,7 @@ The process may take some time, as the program attempts to download from GitHub 
         DatabaseManagerInstance.LoadDatabaseDataIntoHashSets(this.SaveIconGrid, this.DataLoader);
         AchievementServiceInstance.LoadPlayerAchievements();
 
-        this.MhfProcess = Process.GetProcessesByName("mhf").First();
+        this.MhfProcess = GameProcess.Find();
 
         if (this.MhfProcess == null)
         {
