@@ -80,7 +80,7 @@ public sealed class DataLoader
         LoggerInstance.Trace(CultureInfo.InvariantCulture, "DataLoader constructor called. Call stack: {0}", new StackTrace().ToString());
         LoggerInstance.Info(CultureInfo.InvariantCulture, $"DataLoader initialized");
 
-        var pID = this.m.GetProcIdFromName("mhf");
+        var pID = GameProcess.GetId();
         if (pID > 0)
         {
             this.m.OpenProcess(pID);
@@ -168,7 +168,7 @@ public sealed class DataLoader
     private static void GetMHFFolderLocation()
     {
         // Get the process that is running "mhf.exe"
-        var processes = Process.GetProcessesByName("mhf");
+        var processes = GameProcess.GetProcesses();
 
         var s = (Settings)Application.Current.TryFindResource("Settings");
 
@@ -312,7 +312,7 @@ public sealed class DataLoader
                 overlayCount++;
             }
 
-            if (process.ProcessName == "mhf")
+            if (process.ProcessName is "mhf" or "client")
             {
                 gameCount++;
             }
@@ -351,7 +351,7 @@ public sealed class DataLoader
         try
         {
             // Get the process that is running "mhf.exe"
-            var processes = Process.GetProcessesByName("mhf");
+            var processes = GameProcess.GetProcesses();
 
             if (processes.Length > 0)
             {
