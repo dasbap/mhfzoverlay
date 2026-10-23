@@ -8268,8 +8268,9 @@ TreeScope.Children, condition);
             var gameFolderPathStatus = s.GameFolderPath == @"C:\Program Files (x86)\CAPCOM\Monster Hunter Frontier Online" ? "Standard" : "Custom";
             var mhfdatHash = DatabaseService.CalculateFileHash(s.GameFolderPath, @"\dat\mhfdat.bin");
             var mhfemdHash = DatabaseService.CalculateFileHash(s.GameFolderPath, @"\dat\mhfemd.bin");
-            var mhfodllHash = DatabaseService.CalculateFileHash(s.GameFolderPath, @"\mhfo.dll");
-            var mhfohddllHash = DatabaseService.CalculateFileHash(s.GameFolderPath, @"\mhfo-hd.dll");
+            var gameHashes = GameInstallationFiles.GetHashes(s.GameFolderPath);
+            var mhfodllHash = gameHashes.MainEngine;
+            var mhfohddllHash = gameHashes.HighGradeEngine;
 
             // zp in bold for markdown
             // fruits and speedrunner items also in bold
@@ -11808,22 +11809,7 @@ After all that you’ve unlocked magnet spike! You should get a material to make
     {
         var s = (Settings)Application.Current.TryFindResource("Settings");
 
-        var findFiles = new List<string>
-        {
-            s.GameFolderPath + @"\dat\mhfdat.bin",
-            s.GameFolderPath + @"\dat\mhfinf.bin",
-            s.GameFolderPath + @"\dat\mhfemd.bin",
-            s.GameFolderPath + @"\dat\mhfsqd.bin",
-        };
-
-        var isRain = File.Exists(Path.Combine(s.GameFolderPath ?? string.Empty, "client.exe"));
-        findFiles.Add(Path.Combine(s.GameFolderPath ?? string.Empty, isRain ? "client.exe" : "mhf.exe"));
-        if (isRain)
-            findFiles.Add(Path.Combine(s.GameFolderPath ?? string.Empty, "client.dll"));
-        else if (File.Exists(Path.Combine(s.GameFolderPath ?? string.Empty, "mhfo-hd.dll")))
-            findFiles.Add(Path.Combine(s.GameFolderPath ?? string.Empty, "mhfo-hd.dll"));
-        else
-            findFiles.Add(Path.Combine(s.GameFolderPath ?? string.Empty, "mhfo.dll"));
+        var findFiles = GameInstallationFiles.RequiredFiles(s.GameFolderPath ?? string.Empty);
 
         // check if the folder is named dat and contains dat, emd, and sqd.
         if (s.GameFolderPath == string.Empty || s.GameFolderPath == null)

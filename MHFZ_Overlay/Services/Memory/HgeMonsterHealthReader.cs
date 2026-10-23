@@ -9,10 +9,17 @@ public static class HgeMonsterHealthReader
         var address = FindEntity(read, engineBase, rootOffset, slot);
         if (address == null) return null;
         long entity = address.Value;
-        var encoded = read(entity + 0x624, 2);
         var key = read(engineBase + 0xEDB768E - slot * 2L, 2);
         var salt = read(engineBase + 0x1A422C4, 2);
+        var encoded = read(entity + 0x624, 2);
         if (encoded == null || key == null || salt == null) return null;
+        var keyAfter = read(engineBase + 0xEDB768E - slot * 2L, 2);
+        var saltAfter = read(engineBase + 0x1A422C4, 2);
+        var encodedAfter = read(entity + 0x624, 2);
+        if (keyAfter == null || saltAfter == null || encodedAfter == null
+            || BitConverter.ToUInt16(key, 0) != BitConverter.ToUInt16(keyAfter, 0)
+            || BitConverter.ToUInt16(salt, 0) != BitConverter.ToUInt16(saltAfter, 0)
+            || BitConverter.ToUInt16(encoded, 0) != BitConverter.ToUInt16(encodedAfter, 0)) return null;
         return HgeHealthDecoder.Decode(BitConverter.ToUInt16(encoded, 0), BitConverter.ToUInt16(key, 0),
             BitConverter.ToUInt16(salt, 0), (ushort)((engineBase + 0x2D5EC0) & 65535));
     }

@@ -21,14 +21,18 @@ int? Hp(int slot)
 }
 
 int samples = args.Length > 0 ? int.Parse(args[0]) : 1;
+int interval = args.Length > 1 ? int.Parse(args[1]) : 1000;
+var stable = new StableHealthSample[] { new (), new (), new (), new () };
 for (int sample = 0; sample < samples; sample++)
 {
+    var rawHealth = Enumerable.Range(0, 4).Select(Hp).ToArray();
     Console.WriteLine(JsonSerializer.Serialize(new {
         Utc = DateTime.UtcNow, Engine = engineBase.ToString("X8"),
         Area = U16(engineBase + 0xDC6BF48), Quest = U16(engineBase + 0xEBEE53C),
         Damage = U16(engineBase + 0xE8DCF18), Hits = U16(engineBase + 0xECB2DC6),
         Timer = U32(engineBase + 0xE7FE170), TimeLimit = U32(engineBase + 0x2AFA820),
-        Hp = Enumerable.Range(0, 4).Select(Hp).ToArray(),
+        Hp = rawHealth,
+        ConfirmedHp = Enumerable.Range(0, 4).Select(slot => stable[slot].Observe(rawHealth[slot], Environment.TickCount64)).ToArray(),
     }));
-    if (sample + 1 < samples) Thread.Sleep(1000);
+    if (sample + 1 < samples) Thread.Sleep(interval);
 }

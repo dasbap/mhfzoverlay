@@ -10,6 +10,8 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
 {
     private readonly int processId;
     private readonly long engineBase;
+    private readonly StableHealthSample[] health = { new (), new (), new (), new () };
+    private readonly long[] lastRead = new long[4];
 
     public AddressModelRainFrontier(Mem memory, GameMemoryProfile profile, int processId)
         : base(memory, profile)
@@ -37,9 +39,16 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
                 2 => this.LargeMonster3ID(),
                 _ => this.LargeMonster4ID(),
             }) == 0)
+        {
+            this.health[slot].Reset();
             return 0;
+        }
+        long now = Environment.TickCount64;
+        if (now - this.lastRead[slot] < 10)
+            return this.health[slot].Value;
+        this.lastRead[slot] = now;
         using var memory = new ReadOnlyProcessMemory(this.processId);
-        return HgeMonsterHealthReader.Read(memory.Read, this.engineBase, this.GetNotRoad() ? 0xE37DD38 : 0xE37DF18, slot) ?? 0;
+        return this.health[slot].Observe(HgeMonsterHealthReader.Read(memory.Read, this.engineBase, this.GetNotRoad() ? 0xE37DD38 : 0xE37DF18, slot), now);
     }
 
 }

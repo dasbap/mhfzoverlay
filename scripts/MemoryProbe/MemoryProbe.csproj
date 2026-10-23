@@ -11,5 +11,6 @@
     <Compile Include="../../MHFZ_Overlay/Services/Memory/MemoryModuleResolver.cs" Link="MemoryModuleResolver.cs" />
     <Compile Include="../../MHFZ_Overlay/Services/Memory/HgeHealthDecoder.cs" Link="HgeHealthDecoder.cs" />
     <Compile Include="../../MHFZ_Overlay/Services/Memory/HgeMonsterHealthReader.cs" Link="HgeMonsterHealthReader.cs" />
+    <Compile Include="../../MHFZ_Overlay/Services/Memory/StableHealthSample.cs" Link="StableHealthSample.cs" />
   </ItemGroup>
 </Project>

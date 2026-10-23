@@ -54,6 +54,37 @@ public class MemoryCompatibilityTests
     }
 
     [Fact]
+    public void RekeySpikeCannotBecomeConfirmedHealth()
+    {
+        var sample = new StableHealthSample();
+        sample.Observe(17000, 0);
+        Assert.Equal(17000, sample.Observe(17000, 30));
+        Assert.Equal(17000, sample.Observe(58000, 40));
+        Assert.Equal(17000, sample.Observe(14793, 50));
+        Assert.Equal(14793, sample.Observe(14793, 80));
+        Assert.Equal(14793, sample.Observe(null, 90));
+        sample.Reset();
+        Assert.Equal(0, sample.Value);
+    }
+
+    [Fact]
+    public void ChangingEncryptionKeyRejectsTheSnapshot()
+    {
+        int keyReads = 0;
+        byte[]? Read(long address, int count)
+        {
+            if (address == 0x1E37DD38) return BitConverter.GetBytes((uint)0x20000000);
+            if (address == 0x20000000) return new byte[] { 1, 1 };
+            if (address == 0x2000000C) return new byte[] { 0, 0 };
+            if (address == 0x20000624) return BitConverter.GetBytes((ushort)36490);
+            if (address == 0x1EDB768E) return BitConverter.GetBytes((ushort)(59878 + keyReads++));
+            if (address == 0x11A422C4) return BitConverter.GetBytes((ushort)7341);
+            return null;
+        }
+        Assert.Null(HgeMonsterHealthReader.Read(Read, 0x10000000, 0xE37DD38, 0));
+    }
+
+    [Fact]
     public void MovingPointerToSmallMonsterStillReadsLargeMonsterSlotZero()
     {
         const long engine = 0x10000000, first = 0x20000000;

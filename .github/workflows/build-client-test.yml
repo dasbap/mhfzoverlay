@@ -5,6 +5,7 @@ on:
     branches:
       - fix/support-client-exe
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   windows-build:
@@ -34,15 +35,16 @@ jobs:
           Invoke-WebRequest https://dot.net/v1/dotnet-install.ps1 -OutFile "$env:RUNNER_TEMP/dotnet-install.ps1"
           & "$env:RUNNER_TEMP/dotnet-install.ps1" -Runtime dotnet -Version 6.0.36 -Architecture x86 -InstallDir "${env:ProgramFiles(x86)}/dotnet" -NoPath
           dotnet test MHFZ_Overlay.MemoryTests/MHFZ_Overlay.MemoryTests.csproj --configuration Release -- RunConfiguration.TargetPlatform=x86
+          dotnet test MHFZ_OverlayTest/MHFZ_OverlayTest.csproj --configuration Release -- RunConfiguration.TargetPlatform=x86
       - name: Publish portable Windows build
         shell: pwsh
-        run: dotnet publish MHFZ_Overlay/MHFZ_Overlay.csproj --configuration Release --runtime win-x86 --self-contained true --output ./output /p:Version=0.41.2
+        run: dotnet publish MHFZ_Overlay/MHFZ_Overlay.csproj --configuration Release --runtime win-x86 --self-contained true --output ./output /p:Version=0.41.4
       - name: Archive test build
         shell: pwsh
-        run: Compress-Archive -Path ./output/* -DestinationPath ./MHFZ_Overlay-0.41.2-client-test-win-x86.zip
+        run: Compress-Archive -Path ./output/* -DestinationPath ./MHFZ_Overlay-0.41.4-client-test-win-x86.zip
       - name: Upload test build
         uses: actions/upload-artifact@v4
         with:
-          name: MHFZ_Overlay-0.41.2-client-test-win-x86
-          path: MHFZ_Overlay-0.41.2-client-test-win-x86.zip
+          name: MHFZ_Overlay-0.41.4-client-test-win-x86
+          path: MHFZ_Overlay-0.41.4-client-test-win-x86.zip
           if-no-files-found: error

@@ -487,9 +487,10 @@ public sealed class DatabaseService
         var mhfemdHash = CalculateFileHash(s.GameFolderPath, @"\dat\mhfemd.bin");
         var mhfinfHash = CalculateFileHash(s.GameFolderPath, @"\dat\mhfinf.bin");
         var mhfsqdHash = CalculateFileHash(s.GameFolderPath, @"\dat\mhfsqd.bin");
-        var mhfodllHash = CalculateFileHash(s.GameFolderPath, @"\mhfo.dll");
-        var mhfohddllHash = CalculateFileHash(s.GameFolderPath, @"\mhfo-hd.dll");
-        var mhfexeHash = CalculateFileHash(s.GameFolderPath, GameProcess.Find()?.ProcessName == "client" ? @"\client.exe" : @"\mhf.exe");
+        var gameHashes = GameInstallationFiles.GetHashes(s.GameFolderPath);
+        var mhfodllHash = gameHashes.MainEngine;
+        var mhfohddllHash = gameHashes.HighGradeEngine;
+        var mhfexeHash = gameHashes.Executable;
 
         // TODO dure timedefint address
         // TODO arrogant is different?

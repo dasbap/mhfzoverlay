@@ -1,4 +1,4 @@
-# Rain Frontier compatibility (0.41.2 test build)
+# Rain Frontier compatibility (0.41.4 test build)
 
 ## Findings from the installed clients
 
@@ -38,6 +38,9 @@ resolver does not require a byte-identical section table.
   the requested monster slot. Cleared actors are rejected after zone changes.
   Monster pointer chains use the same normalization for parts/status readings.
   Missing entities and out-of-quest states do not produce fabricated health values.
+  Encryption keys, salt and encoded HP are checked again after each snapshot;
+  a value must remain consistent across frames for 30 ms before it is displayed.
+  This prevents transient rekeying samples from polluting the observed maximum.
 * Rain never executes the legacy code cave. Classic/HGE injection behavior is
   unchanged. A changed or relocated engine whose code no longer matches must be
   analyzed before adding another fingerprint; there is no heuristic fallback.
@@ -54,7 +57,7 @@ ignores index/trigger enumeration order while retaining SQL and column checks.
 ## Validation
 
 * Windows x86 self-contained publish succeeded locally with .NET SDK 6.0.428.
-* Thirteen memory tests passed, plus the repository's one existing test.
+* Eighteen memory/file-profile tests passed, plus the repository's one existing test.
 * Live x86 resolver identified the same engine as the independent PowerShell probe.
 * Forge: area 257, quest 0, weapon type 11; user confirmed the forge location.
 * Velocidrome quest 22013, area 115: damage changed 0 to 394, hit count 0 to 1.
@@ -71,6 +74,22 @@ ignores index/trigger enumeration order while retaining SQL and column checks.
   Further hits reduced HP to 11641 then 10855, while damage and hit counters
   changed. The user confirmed the corrected overlay remained coherent across zones.
 * A second overlay startup inside the quest succeeded, with no schema migration.
+* Continued 0.41.2 testing exposed transient HP spikes during combat. Version
+  0.41.3 adds snapshot consistency checks and cross-frame confirmation. At rest,
+  200 successive samples all gave 2814 HP. Living-monster parts/status thresholds
+  were also found at the expected HGE offsets; the user confirmed part HP returned.
+* In 700 samples during the final Gore Magala attacks, confirmed HP decreased
+  from 2728 through 2509, 1210, 669, 165, 43, 1 and 0. No upward HP spike appeared
+  in this capture. Version 0.41.3 then failed on quest logging because it tried
+  to hash absent `mhfo.dll`. Version 0.41.4 centralizes installation file hashes:
+  Rain uses `client.dll`/`client.exe`, and absent optional legacy DLLs have empty
+  hashes. Existing SQL columns are retained (`mhfodllHash` stores Rain's engine
+  hash; `mhfohddllHash` is empty). File checks and stats export share this profile.
+
+The original EHP/THP formulas and damage-display modes remain in place. EHP uses
+decoded HP divided by the monster's defense multiplier; its display can therefore
+change when that multiplier changes. Snapshot filtering applies to decoded memory
+HP before that conversion, and does not cap legitimate changes in effective HP.
 
 Pending validation: repeated full game restarts, legacy clients in-game,
 Road/Raviente/multi-monster encounters,
@@ -87,7 +106,7 @@ PowerShell 64-bit can generate a header/allocation report without a full memory 
 ```
 
 Build `scripts/MemoryProbe/MemoryProbe.csproj` for `win-x86` and run the resulting
-EXE with an optional sample count to collect one JSON record per second. This
+EXE with an optional sample count and interval in milliseconds (default 1000) to collect JSON records. This
 uses the same resolver and HP transform as the overlay and never requests write
 rights. Do not commit game binaries, memory dumps, or personal logs.
 
