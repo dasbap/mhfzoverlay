@@ -17,6 +17,17 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '6.0.x'
+      - name: Checkout Memory.dll source
+        uses: actions/checkout@v4
+        with:
+          repository: erfg12/memory.dll
+          ref: master
+          path: external/memory
+      - name: Build missing Memory.dll x86 NuGet package
+        shell: pwsh
+        run: |
+          dotnet pack external/memory/Memory/Memory.csproj --configuration Release --output ./local-packages /p:Platform=x86 /p:GeneratePackageOnBuild=false
+          dotnet nuget add source "${{ github.workspace }}/local-packages" --name local-memory
       - name: Publish portable Windows build
         shell: pwsh
         run: dotnet publish MHFZ_Overlay/MHFZ_Overlay.csproj --configuration Release --runtime win-x86 --self-contained false --output ./output /p:Version=0.41.1
