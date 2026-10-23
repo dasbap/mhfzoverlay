@@ -119,8 +119,15 @@ public sealed class DataLoader
             // and thus set the data to database then, after doing it to the settings
             this.DatabaseChanged = DatabaseManager.SetupLocalDatabase(this);
             var overlayHash = DatabaseManager.StoreOverlayHash();
-            this.CheckIfLoadedInMezeporta();
-            this.CheckIfLoadedOutsideQuest();
+            if (GameProcess.Find()?.ProcessName == "client")
+            {
+                LoggerInstance.Warn("Skipping location and quest validation for client.exe because legacy memory offsets are not verified");
+            }
+            else
+            {
+                this.CheckIfLoadedInMezeporta();
+                this.CheckIfLoadedOutsideQuest();
+            }
         }
         else
         {
