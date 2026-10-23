@@ -489,7 +489,7 @@ public sealed class DatabaseService
         var mhfsqdHash = CalculateFileHash(s.GameFolderPath, @"\dat\mhfsqd.bin");
         var mhfodllHash = CalculateFileHash(s.GameFolderPath, @"\mhfo.dll");
         var mhfohddllHash = CalculateFileHash(s.GameFolderPath, @"\mhfo-hd.dll");
-        var mhfexeHash = CalculateFileHash(s.GameFolderPath, @"\mhf.exe");
+        var mhfexeHash = CalculateFileHash(s.GameFolderPath, GameProcess.Find()?.ProcessName == "client" ? @"\client.exe" : @"\mhf.exe");
 
         // TODO dure timedefint address
         // TODO arrogant is different?
@@ -17027,7 +17027,7 @@ string.Format(CultureInfo.InvariantCulture, "MHF-Z Overlay Database Update ({0} 
 
         // Make a backup of the current SQLite file before updating the schema
         // Get the process that is running "mhf.exe"
-        var processes = Process.GetProcessesByName("mhf");
+        var processes = GameProcess.GetProcesses();
 
         if (processes.Length > 0)
         {
@@ -17037,7 +17037,7 @@ string.Format(CultureInfo.InvariantCulture, "MHF-Z Overlay Database Update ({0} 
         {
             // The "mhf.exe" process was not found
             Logger.Fatal(CultureInfo.InvariantCulture, "mhf.exe not found");
-            MessageBox.Show("The 'mhf.exe' process was not found.", Messages.ErrorTitle, MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("Neither mhf.exe nor client.exe was found.", Messages.ErrorTitle, MessageBoxButton.OK, MessageBoxImage.Error);
             ApplicationService.HandleShutdown();
         }
 
