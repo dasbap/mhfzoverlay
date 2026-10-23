@@ -57,7 +57,7 @@ ignores index/trigger enumeration order while retaining SQL and column checks.
 ## Validation
 
 * Windows x86 self-contained publish succeeded locally with .NET SDK 6.0.428.
-* Eighteen memory/file-profile tests passed, plus the repository's one existing test.
+* Nineteen memory/file-profile tests passed, plus the repository's one existing test.
 * Live x86 resolver identified the same engine as the independent PowerShell probe.
 * Forge: area 257, quest 0, weapon type 11; user confirmed the forge location.
 * Velocidrome quest 22013, area 115: damage changed 0 to 394, hit count 0 to 1.
@@ -85,6 +85,11 @@ ignores index/trigger enumeration order while retaining SQL and column checks.
   Rain uses `client.dll`/`client.exe`, and absent optional legacy DLLs have empty
   hashes. Existing SQL columns are retained (`mhfodllHash` stores Rain's engine
   hash; `mhfohddllHash` is empty). File checks and stats export share this profile.
+* A repeat Velocidrome kill on 0.41.4 recorded all quest data successfully
+  (`runID 1`, quest 22013) and the overlay remained active, as confirmed by the user.
+* Actor inspection also identified static player actors with the same active/index
+  markers as monsters. These point inside the engine image and are now excluded
+  from both HP and part/status entity resolution, with a regression test.
 
 The original EHP/THP formulas and damage-display modes remain in place. EHP uses
 decoded HP divided by the monster's defense multiplier; its display can therefore

@@ -36,12 +36,16 @@ public static class HgeMonsterHealthReader
             if (pointer == null) continue;
             long anchor = BitConverter.ToUInt32(pointer, 0);
             if (anchor < 0x10000) continue;
+            // Player actors use the same active/index fields, but point into the
+            // engine's static player structure instead of the heap entity pool.
+            if (anchor >= engineBase && anchor < engineBase + MemoryModuleResolver.HgeImageSize) continue;
             var flags = read(anchor, 2);
             var index = read(anchor + 12, 2);
             if (flags == null || flags[0] != 1 || index == null) continue;
             int anchorIndex = BitConverter.ToUInt16(index, 0);
             if (anchorIndex >= 256) continue;
             long entity = anchor + (slot - anchorIndex) * 0xEF0L;
+            if (entity >= engineBase && entity < engineBase + MemoryModuleResolver.HgeImageSize) continue;
             var targetFlags = read(entity, 2);
             var targetIndex = read(entity + 12, 2);
             if (targetFlags != null && targetFlags[0] == 1 && targetIndex != null && BitConverter.ToUInt16(targetIndex, 0) == slot)

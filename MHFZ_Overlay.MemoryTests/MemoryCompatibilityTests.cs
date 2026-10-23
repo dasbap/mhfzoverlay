@@ -54,6 +54,24 @@ public class MemoryCompatibilityTests
     }
 
     [Fact]
+    public void PlayerActorCannotBeUsedAsMonsterHealthOrPartSource()
+    {
+        const long engine = 0x10000000, player = 0x1DC6B750, monster = 0x20000000;
+        var fields = new Dictionary<long, byte[]>
+        {
+            [engine + 0xE37DD38] = BitConverter.GetBytes((uint)player),
+            [player] = new byte[] { 1, 1 },
+            [player + 12] = new byte[] { 0, 0 },
+            [engine + 0xE37DD38 + 0x50] = BitConverter.GetBytes((uint)monster),
+            [monster] = new byte[] { 1, 1 },
+            [monster + 12] = new byte[] { 0, 0 },
+        };
+        Assert.Equal(monster, HgeMonsterHealthReader.FindEntity((a, n) => fields.TryGetValue(a, out var value) ? value : null, engine, 0xE37DD38, 0));
+        fields.Remove(engine + 0xE37DD38 + 0x50);
+        Assert.Null(HgeMonsterHealthReader.FindEntity((a, n) => fields.TryGetValue(a, out var value) ? value : null, engine, 0xE37DD38, 0));
+    }
+
+    [Fact]
     public void RekeySpikeCannotBecomeConfirmedHealth()
     {
         var sample = new StableHealthSample();

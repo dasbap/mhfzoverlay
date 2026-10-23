@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 
 public static class MemoryModuleResolver
 {
+    public const uint HgeImageSize = 0x0F11C000;
     // Fingerprints of seven independent 64-byte blocks, compared with the running
     // Rain engine and legacy mhfo-hd.dll (SHA256 CBFCAFB7...044E82).
     // This profile deliberately rejects relocated/changed code until revalidated.
@@ -44,7 +45,7 @@ public static class MemoryModuleResolver
         if (pe < 64 || pe > header.Length - 256 || BitConverter.ToUInt32(header, pe) != 0x4550
             || BitConverter.ToUInt16(header, pe + 4) != 0x14C
             || BitConverter.ToUInt16(header, pe + 24) != 0x10B
-            || BitConverter.ToUInt32(header, pe + 24 + 56) != 0x0F11C000
+            || BitConverter.ToUInt32(header, pe + 24 + 56) != HgeImageSize
             || BitConverter.ToUInt32(header, pe + 24 + 16) != 0x015B1DA7)
             return false;
         foreach (var signature in HgeSignatures)
