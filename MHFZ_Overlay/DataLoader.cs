@@ -434,6 +434,12 @@ public sealed class DataLoader
             return;
         }
 
+        if (proc.ProcessName == "client")
+        {
+            LoggerInstance.Warn("Skipping legacy mhfo.dll code cave on client.exe until its memory layout is validated");
+            return;
+        }
+
         var searchAddress = this.m.AoBScan("89 04 8D 00 C6 43 00 61 E9").Result.FirstOrDefault();
         if (searchAddress.ToString("X8", CultureInfo.InvariantCulture) == "00000000")
         {
@@ -520,6 +526,14 @@ public sealed class DataLoader
             }
             else
             {
+                this.index = moduleList.FindIndex(name => name.Equals("client.exe", StringComparison.OrdinalIgnoreCase));
+                if (this.index >= 0)
+                {
+                    this.IsHighGradeEdition = false;
+                    LoggerInstance.Warn("Using client.exe as fallback game module; legacy addresses are unverified");
+                    return proccess;
+                }
+
                 LoggerInstance.Fatal(CultureInfo.InvariantCulture, "Could not find game dll");
                 MessageBox.Show("Could not find game dll. Make sure you start the overlay inside Mezeporta.", Messages.FatalTitle, MessageBoxButton.OK, MessageBoxImage.Error);
                 ApplicationService.HandleShutdown();
