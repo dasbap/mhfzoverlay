@@ -171,7 +171,7 @@ public abstract class AddressModel : INotifyPropertyChanged
 
     public bool ShowPlayerHitsPerSecondGraph { get; set; } = true;
 
-    public bool HasMonster1
+    public virtual bool HasMonster1
     {
         get
         {
@@ -1415,7 +1415,7 @@ public abstract class AddressModel : INotifyPropertyChanged
     /// [] Database would store bento, sharpness table, pvp. Should i use separate table?
     /// </TODO>
 
-    public bool HasMonster2
+    public virtual bool HasMonster2
     {
         get
         {
@@ -4509,7 +4509,7 @@ TreeScope.Children, condition);
         }
     }
 
-    public string Monster1MaxHP
+    public virtual string Monster1MaxHP
     {
         get
         {

@@ -1,6 +1,7 @@
 namespace MHFZ_Overlay.Models.Addresses;
 
 using System;
+using System.Globalization;
 using global::Memory;
 using MHFZ_Overlay.Services;
 using MHFZ_Overlay.Services.Memory;
@@ -12,6 +13,9 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
     private readonly long engineBase;
     private readonly StableHealthSample[] health = { new (), new (), new (), new () };
     private readonly long[] lastRead = new long[4];
+    private int roadQuest;
+    private int roadFloor = -1;
+    private long lastRoadHealthRead;
 
     public AddressModelRainFrontier(Mem memory, GameMemoryProfile profile, int processId)
         : base(memory, profile)
@@ -30,8 +34,53 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
 
     public override int Monster4HPInt() => this.ReadMonsterHp(3);
 
+    public override bool HasMonster1
+    {
+        get
+        {
+            if (this.GetNotRoad()) return base.HasMonster1;
+            this.ReadMonsterHp(0);
+            return this.health[0].HasConfirmedValue && Environment.TickCount64 - this.lastRoadHealthRead <= 250;
+        }
+    }
+
+    // The Road choices describe two possible encounters, not two loaded monsters.
+    public override bool HasMonster2 => this.GetNotRoad() && base.HasMonster2;
+
+    public override string Monster1MaxHP
+    {
+        get
+        {
+            if (this.GetNotRoad()) return base.Monster1MaxHP;
+            this.ReadMonsterHp(0);
+            int maximum = this.health[0].Maximum;
+            return (ShowMonsterEHP() ? this.DisplayMonsterEHP(1, this.Monster1DefMult(), maximum) : maximum)
+                .ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
     private int ReadMonsterHp(int slot)
     {
+        if (!this.GetNotRoad())
+        {
+            int quest = this.QuestID();
+            int floor = this.RoadFloor();
+            if (quest != this.roadQuest || floor != this.roadFloor)
+            {
+                foreach (var sample in this.health) sample.Reset();
+                Array.Clear(this.lastRead, 0, this.lastRead.Length);
+                this.CurrentMonster1MaxHP = 0;
+                this.SelectedMonster = 0;
+                this.lastRoadHealthRead = 0;
+                this.roadQuest = quest;
+                this.roadFloor = floor;
+            }
+        }
+        else
+        {
+            this.roadQuest = 0;
+            this.roadFloor = -1;
+        }
         if (this.QuestID() == 0 || (slot switch
             {
                 0 => this.LargeMonster1ID(),
@@ -48,7 +97,9 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
             return this.health[slot].Value;
         this.lastRead[slot] = now;
         using var memory = new ReadOnlyProcessMemory(this.processId);
-        return this.health[slot].Observe(HgeMonsterHealthReader.Read(memory.Read, this.engineBase, this.GetNotRoad() ? 0xE37DD38 : 0xE37DF18, slot), now);
+        var value = HgeMonsterHealthReader.Read(memory.Read, this.engineBase, this.GetNotRoad() ? 0xE37DD38 : 0xE37DF18, slot);
+        if (slot == 0 && value.HasValue) this.lastRoadHealthRead = now;
+        return this.health[slot].Observe(value, now);
     }
 
 }

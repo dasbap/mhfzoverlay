@@ -1,4 +1,4 @@
-# Rain Frontier compatibility (0.41.4 test build)
+# Rain Frontier compatibility (0.41.5 test build)
 
 ## Findings from the installed clients
 
@@ -57,7 +57,7 @@ ignores index/trigger enumeration order while retaining SQL and column checks.
 ## Validation
 
 * Windows x86 self-contained publish succeeded locally with .NET SDK 6.0.428.
-* Nineteen memory/file-profile tests passed, plus the repository's one existing test.
+* Twenty-four memory/file-profile tests passed, plus the repository's one existing test.
 * Live x86 resolver identified the same engine as the independent PowerShell probe.
 * Forge: area 257, quest 0, weapon type 11; user confirmed the forge location.
 * Velocidrome quest 22013, area 115: damage changed 0 to 394, hit count 0 to 1.
@@ -96,8 +96,28 @@ decoded HP divided by the monster's defense multiplier; its display can therefor
 change when that multiplier changes. Snapshot filtering applies to decoded memory
 HP before that conversion, and does not cap legitimate changes in effective HP.
 
+## Solo Hunter's Road (0.41.5)
+
+Live testing used quest 23628: selection room 459 and combat arena 458. The
+initial choices (Gypceros 20 / White Monoblos 44) have no loaded monster entities
+in the selection room. After selecting Gypceros, the engine reported 7200 raw HP
+and defense 0.45. Its death advanced the raw floor counter from 0 to 1.
+
+On the next floor, selecting the right-hand Diablos (14, selection index 1)
+loaded physical entity slot 0 with 8400 raw HP and defense 0.5, later 0.55 in
+combat. This gives 16800 EHP at defense 0.5. The user confirmed 8400 displayed
+and working part HP; further hits reduced raw HP to 6663 and 4839.
+
+The original Road pointer for defense/status could still reference the player.
+Both ordinary and Road pointer chains now normalize to validated monster actors.
+Rain's Road display uses one active monster, hides unloaded choices, and tracks
+the highest confirmed raw HP independently for each floor. Its EHP maximum uses
+the same defense conversion as its current HP. Death no longer overwrites a
+known maximum with 1 in the HP-bar control. A regression test covers losing HP,
+death and resetting the maximum for the next floor.
+
 Pending validation: repeated full game restarts, legacy clients in-game,
-Road/Raviente/multi-monster encounters,
+multiplayer Road/Raviente/multi-monster encounters,
 and every secondary counter. Maximum HP retains the legacy model's observed
 maximum behavior; joining an already damaged monster is not a verified source of
 its original maximum HP. No claim is made that all gameplay flows are validated.

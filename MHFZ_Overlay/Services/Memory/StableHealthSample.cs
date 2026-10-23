@@ -7,6 +7,8 @@ public sealed class StableHealthSample
     private long since;
 
     public int Value { get; private set; }
+    public int Maximum { get; private set; }
+    public bool HasConfirmedValue { get; private set; }
 
     public int Observe(int? health, long milliseconds)
     {
@@ -19,6 +21,8 @@ public sealed class StableHealthSample
         else if (milliseconds - this.since >= 30)
         {
             this.Value = health.Value;
+            this.Maximum = System.Math.Max(this.Maximum, health.Value);
+            this.HasConfirmedValue = true;
         }
 
         return this.Value;
@@ -27,6 +31,8 @@ public sealed class StableHealthSample
     public void Reset()
     {
         this.Value = 0;
+        this.Maximum = 0;
+        this.HasConfirmedValue = false;
         this.pending = null;
     }
 }

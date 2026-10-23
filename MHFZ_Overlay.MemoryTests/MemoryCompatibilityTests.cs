@@ -9,6 +9,46 @@ using Xunit;
 
 public class MemoryCompatibilityTests
 {
+    [Fact]
+    public void ConfirmedMaximumSurvivesDamageAndDeathButResetsForNextFloor()
+    {
+        var sample = new StableHealthSample();
+        Assert.False(sample.HasConfirmedValue);
+        sample.Observe(8400, 0); sample.Observe(8400, 30);
+        sample.Observe(6663, 40); sample.Observe(6663, 70);
+        Assert.Equal(8400, sample.Maximum);
+        sample.Observe(0, 80); sample.Observe(0, 110);
+        Assert.Equal(0, sample.Value);
+        Assert.Equal(8400, sample.Maximum);
+        sample.Reset();
+        Assert.False(sample.HasConfirmedValue);
+        Assert.Equal(0, sample.Maximum);
+        sample.Observe(7200, 120); sample.Observe(7200, 150);
+        Assert.Equal(7200, sample.Maximum);
+    }
+
+    [Theory]
+    [InlineData("E37DD38", 0xE37DD38, "348", "20000348")]
+    [InlineData("E37DF18", 0xE37DF18, "348", "20000348")]
+    [InlineData("0E37DF18", 0xE37DF18, "89C", "2000089C")]
+    [InlineData("E37DF18", 0xE37DF18, "348,10", "20000348,10")]
+    public void NormalAndRoadPointerReadsUseMonsterInsteadOfPlayer(string prefix, long root, string offsets, string expected)
+    {
+        const long engine = 0x10000000, player = 0x1DC6B750, monster = 0x20000000;
+        var fields = new Dictionary<long, byte[]>
+        {
+            [engine + root] = BitConverter.GetBytes((uint)player),
+            [engine + root + 0x50] = BitConverter.GetBytes((uint)monster),
+            [monster] = new byte[] { 1, 1 },
+            [monster + 12] = new byte[] { 0, 0 },
+        };
+        var reader = new GameMemoryReader(new Mem(), new GameMemoryProfile(null, true, true, true, engine),
+            (address, count) => fields.TryGetValue(address, out var value) ? value : null);
+        Assert.Equal(expected, reader.ResolveForRead("mhfo-hd.dll+" + prefix + "," + offsets));
+        fields.Remove(engine + root + 0x50);
+        Assert.Equal("0", reader.ResolveForRead("mhfo-hd.dll+" + prefix + "," + offsets));
+    }
+
     [Theory]
     [InlineData("mhfo-hd.dll+E37DD38,348", "1E37DD38,348")]
     [InlineData("MHFO-HD.DLL+DC6BF48", "1DC6BF48")]

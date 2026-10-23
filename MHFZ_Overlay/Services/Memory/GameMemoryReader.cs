@@ -9,11 +9,13 @@ public sealed class GameMemoryReader
 {
     private readonly Mem memory;
     private readonly GameMemoryProfile? profile;
+    private readonly Func<long, int, byte[]?> read;
 
-    public GameMemoryReader(Mem memory, GameMemoryProfile? profile)
+    public GameMemoryReader(Mem memory, GameMemoryProfile? profile, Func<long, int, byte[]?>? read = null)
     {
         this.memory = memory;
         this.profile = profile;
+        this.read = read ?? ((location, count) => this.memory.ReadBytes(location.ToString("X", CultureInfo.InvariantCulture), count));
     }
 
     public string Resolve(string address)
@@ -29,7 +31,7 @@ public sealed class GameMemoryReader
             + (comma < 0 ? string.Empty : address.Substring(comma));
     }
 
-    private string ResolveForRead(string address)
+    public string ResolveForRead(string address)
     {
         const string rootPrefix = "mhfo-hd.dll+";
         if (this.profile is { IsRainFrontier: true, LegacyOffsetsValidated: true } p
@@ -37,9 +39,9 @@ public sealed class GameMemoryReader
         {
             int comma = address.IndexOf(',');
             if (comma > 0 && long.TryParse(address.Substring(rootPrefix.Length, comma - rootPrefix.Length), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var root)
-                && root == 0xE37DD38)
+                && root is 0xE37DD38 or 0xE37DF18)
             {
-                var entity = HgeMonsterHealthReader.FindEntity((location, count) => this.memory.ReadBytes(location.ToString("X", CultureInfo.InvariantCulture), count), p.EngineBaseAddress, root, 0);
+                var entity = HgeMonsterHealthReader.FindEntity(this.read, p.EngineBaseAddress, root, 0);
                 if (entity == null) return "0";
                 int nextComma = address.IndexOf(',', comma + 1);
                 var offset = address.Substring(comma + 1, (nextComma < 0 ? address.Length : nextComma) - comma - 1);

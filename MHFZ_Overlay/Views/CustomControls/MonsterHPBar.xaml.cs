@@ -242,11 +242,6 @@ DependencyProperty.Register("QuestToggleModeShown", typeof(string), typeof(Monst
                 return string.Format(CultureInfo.InvariantCulture, "{0}/{1}", this.NumCurr, this.NumMax) + this.currentHPPercent;
             }
 
-            if (this.NumCurr == 0 && this.Description != "Poison" && this.Description != "Sleep" && this.Description != "Para." && this.Description != "Blast" && this.Description != "Stun")
-            {
-                this.NumMax = 1;
-            }
-
             if (ShowCurrentHPPercentage())
             {
                 this.currentHPPercent = this.CurrentHPPercentNumber;
