@@ -509,42 +509,30 @@ public sealed class DataLoader
             return null;
         }
 
-        var moduleList = new List<string>();
-        foreach (ProcessModule md in proccess.Modules)
+        var profile = GameProcess.DetectMemoryProfile(proccess);
+        this.IsHighGradeEdition = profile.IsHighGradeEdition;
+        this.index = profile.ModuleName == null
+            ? -1
+            : proccess.Modules.Cast<ProcessModule>()
+                .ToList().FindIndex(module => module.ModuleName.Equals(profile.ModuleName, StringComparison.OrdinalIgnoreCase));
+
+        if (!profile.LegacyOffsetsValidated)
         {
-            var moduleName = md.ModuleName;
-            if (moduleName != null)
-            {
-                moduleList.Add(moduleName);
-            }
+            LoggerInstance.Warn("No validated legacy memory profile available for process {0}. Module: {1}. Statistics may be unavailable.", proccess.ProcessName, profile.ModuleName ?? "none");
         }
 
-        this.index = moduleList.IndexOf("mhfo-hd.dll");
-        if (this.index > 0)
+        if (this.index < 0 && proccess.ProcessName == "client")
         {
-            this.IsHighGradeEdition = true;
+            this.index = proccess.Modules.Cast<ProcessModule>().ToList()
+                .FindIndex(module => module.ModuleName.Equals("client.exe", StringComparison.OrdinalIgnoreCase));
         }
-        else
-        {
-            this.index = moduleList.IndexOf("mhfo.dll");
-            if (this.index > 0)
-            {
-                this.IsHighGradeEdition = false;
-            }
-            else
-            {
-                this.index = moduleList.FindIndex(name => name.Equals("client.exe", StringComparison.OrdinalIgnoreCase));
-                if (this.index >= 0)
-                {
-                    this.IsHighGradeEdition = false;
-                    LoggerInstance.Warn("Using client.exe as fallback game module; legacy addresses are unverified");
-                    return proccess;
-                }
 
-                LoggerInstance.Fatal(CultureInfo.InvariantCulture, "Could not find game dll");
-                MessageBox.Show("Could not find game dll. Make sure you start the overlay inside Mezeporta.", Messages.FatalTitle, MessageBoxButton.OK, MessageBoxImage.Error);
-                ApplicationService.HandleShutdown();
-            }
+        if (this.index < 0)
+        {
+            LoggerInstance.Fatal("Could not resolve a game process module");
+            MessageBox.Show("Could not identify a game module.", Messages.FatalTitle, MessageBoxButton.OK, MessageBoxImage.Error);
+            ApplicationService.HandleShutdown();
+            return null;
         }
 
         return proccess;
