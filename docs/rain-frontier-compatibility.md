@@ -1,4 +1,4 @@
-# Rain Frontier compatibility (0.41.7 test build)
+# Rain Frontier compatibility (0.41.8 test build)
 
 ## Findings from the installed clients
 
@@ -122,7 +122,7 @@ and every secondary counter. Maximum HP retains the legacy model's observed
 maximum behavior; joining an already damaged monster is not a verified source of
 its original maximum HP. No claim is made that all gameplay flows are validated.
 
-## Experimental companion DPS graph (0.41.6–0.41.7)
+## Experimental companion DPS graph (0.41.6–0.41.8)
 
 Controlled Bogabadorumu quest 23705 captures used one, two, then three companions,
 with the Halk disabled and the player's hit counter remaining zero. The monster's
@@ -169,6 +169,13 @@ NPC contributions with local actor 0 excluded. A fresh visual check of 0.41.7
 confirmed the actual names and matching legend colors (player pink, miss yellow,
 Sunny cyan, Layla purple). Layla's counter reached the cap during this live quest;
 the graph correctly reported C3 capped/unavailable. No fatal log entry occurred.
+
+Version 0.41.8 clears the DPS chart and companion tracker on QuestID 0 regardless
+of QuestState: abandoning the live quest returned to Mezeporta (area 200, QuestID
+0) while the old quest-logging reset's QuestState condition was still false,
+leaving the old chart visible. The new chart reset does not alter game state or
+quest database contents. Saturation status now names the affected companion and
+historical initialization is described as partial history.
 
 ## Reproduce
 

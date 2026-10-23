@@ -27,6 +27,7 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
     private readonly List<LineSeries<ObservablePoint>> companionSeries = new ();
     private long lastCompanionRead;
     private int lastCompanionSecond = -1;
+    private int companionQuest;
 
     public override bool HasCompanionDpsGraph => true;
 
@@ -38,9 +39,13 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
         {
             string status = "Companions ≈ THP/s · observed estimate";
             for (int i = 0; i < 3; i++)
-                if (this.companionDamage.Saturated[i]) status += $" · C{i + 1} capped: unavailable";
-            if (this.companionDamage.HistoricalEstimate) status += " · joined mid-counter";
-            if (this.companionDamage.CounterReset) status += " · counter reset";
+                if (this.companionDamage.Saturated[i])
+                {
+                    string name = i < this.companionSeries.Count ? this.companionSeries[i].Name?.Replace(" ≈", string.Empty) ?? $"C{i + 1}" : $"C{i + 1}";
+                    status += $" · {name}: limit reached, unavailable";
+                }
+            if (this.companionDamage.HistoricalEstimate) status += " · partial history";
+            if (this.companionDamage.CounterReset) status += " · interrupted tracking";
             return status;
         }
     }
@@ -73,7 +78,26 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
         long now = Environment.TickCount64;
         if (now - this.lastCompanionRead < 100 || this.companionSeries.Count != 3) return;
         this.lastCompanionRead = now;
-        if (this.QuestID() == 0 || this.QuestState() != 0) return;
+        int quest = this.QuestID();
+        if (quest == 0)
+        {
+            // Abandoning a quest can leave QuestState nonzero at Mezeporta.
+            // Clear this chart independently of the older quest-logging reset.
+            if (this.companionQuest != 0)
+                lock (this.DamagePerSecondSync)
+                {
+                    this.DamagePerSecondCollection.Clear();
+                    this.ClearCompanionDpsGraph();
+                }
+            return;
+        }
+        if (this.companionQuest != quest)
+            lock (this.DamagePerSecondSync)
+            {
+                this.ClearCompanionDpsGraph();
+                this.companionQuest = quest;
+            }
+        if (this.QuestState() != 0) return;
         double elapsed = this.GetCurrentQuestElapsedTimeInSeconds();
         if (!double.IsFinite(elapsed) || elapsed <= 0) return;
         int[] ids = this.GetNotRoad()
@@ -106,6 +130,7 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
     public override void ClearCompanionDpsGraph()
     {
         this.companionDamage.Reset();
+        this.companionQuest = 0;
         this.lastCompanionSecond = -1;
         for (int i = 0; i < 3; i++)
         {
