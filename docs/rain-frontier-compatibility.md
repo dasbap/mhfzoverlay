@@ -1,4 +1,4 @@
-# Rain Frontier compatibility (0.41.6 test build)
+# Rain Frontier compatibility (0.41.7 test build)
 
 ## Findings from the installed clients
 
@@ -57,7 +57,7 @@ ignores index/trigger enumeration order while retaining SQL and column checks.
 ## Validation
 
 * Windows x86 self-contained publish succeeded locally with .NET SDK 6.0.428.
-* Thirty memory/file-profile tests passed, plus the repository's one existing test.
+* Thirty-two memory/file-profile tests passed, plus the repository's one existing test.
 * Live x86 resolver identified the same engine as the independent PowerShell probe.
 * Forge: area 257, quest 0, weapon type 11; user confirmed the forge location.
 * Velocidrome quest 22013, area 115: damage changed 0 to 394, hit count 0 to 1.
@@ -122,7 +122,7 @@ and every secondary counter. Maximum HP retains the legacy model's observed
 maximum behavior; joining an already damaged monster is not a verified source of
 its original maximum HP. No claim is made that all gameplay flows are validated.
 
-## Experimental companion DPS graph (0.41.6)
+## Experimental companion DPS graph (0.41.6–0.41.7)
 
 Controlled Bogabadorumu quest 23705 captures used one, two, then three companions,
 with the Halk disabled and the player's hit counter remaining zero. The monster's
@@ -139,13 +139,17 @@ at 227 after his reported KO. The routine at engine + 0x8C08BE indexes by the
 attacker and clamps the ordinary branch to 32767. The source can therefore stop
 recording contributions before the monster dies, even for a 30000-THP monster.
 
-Rain's DPS chart adds three colored, numbered companion series. Each estimates
+Rain's DPS chart adds three colored companion series. Each estimates
 THP damage by accumulating counter increments multiplied by the defense sampled
 with that increment; DPS is that estimated total divided by elapsed quest time,
 using the same time denominator as the player's existing graph. NPC identity is
 checked before reading a companion's contribution. Human-player DPS is not enabled.
 The legend and chart status explicitly mark these curves as observed estimates.
-Names are not yet read, so companion numbers follow the loaded party slots.
+Version 0.41.7 reads UTF-8 names at actor + 0xB7C (32-byte, NUL-terminated field),
+validated live as local actor 0 = the player and companions 1 = miss, 2 = Sunny,
+3 = Layla. Missing/invalid names use numbered labels. The legend geometry paints
+explicitly match the line colors; the initial 0.41.6 legend incorrectly used
+automatic theme colors, making the player's curve appear to be companion 1.
 
 The source does not capture every HP loss: one solo capture included an 81-HP loss
 with neither a hit-count increment nor a table increment. Source adjustments,
@@ -159,7 +163,12 @@ are checked for consistency. No game-memory writes or counter resets are used.
 
 Regression tests cover elapsed-quest-time DPS, changing defense, independent
 actors/monsters, duplicate readings, saturation, quest reset, NPC identity and
-inconsistent snapshots. In-game graph rendering still requires validation.
+inconsistent snapshots, slot-to-name mapping and invalid name data. The 0.41.6
+graph rendered during live combat and the new reader independently returned three
+NPC contributions with local actor 0 excluded. A fresh visual check of 0.41.7
+confirmed the actual names and matching legend colors (player pink, miss yellow,
+Sunny cyan, Layla purple). Layla's counter reached the cap during this live quest;
+the graph correctly reported C3 capped/unavailable. No fatal log entry occurred.
 
 ## Reproduce
 

@@ -2,9 +2,27 @@ namespace MHFZ_Overlay.Services.Memory;
 
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 public static class RainCompanionDamageReader
 {
+    public static string? ReadName(Func<long, int, byte[]?> read, long engine, int actor)
+    {
+        if (actor < 1 || actor > 3) return null;
+        var bytes = read(engine + 0xDC6B750 + actor * 0x1050L + 0xB7C, 32);
+        if (bytes == null) return null;
+        int end = Array.IndexOf(bytes, (byte)0);
+        if (end <= 0) return null;
+        try
+        {
+            string name = new UTF8Encoding(false, true).GetString(bytes, 0, end);
+            foreach (char character in name) if (char.IsControl(character)) return null;
+            name = name.Trim();
+            return name.Length == 0 ? null : name;
+        }
+        catch (DecoderFallbackException) { return null; }
+    }
+
     public static bool IsCompanion(Func<long, int, byte[]?> read, long engine, int actor, int localActor)
     {
         if (actor < 1 || actor > 3 || actor == localActor) return false;

@@ -569,6 +569,8 @@ public partial class MainWindow : Window
             Values = this.DataLoader.Model.DamagePerSecondCollection,
             LineSmoothness = .5,
             GeometrySize = 0,
+            GeometryFill = new SolidColorPaint(new SKColor(this.DataLoader.Model.HexColorToDecimal(s.PlayerDPSGraphColor))),
+            GeometryStroke = new SolidColorPaint(new SKColor(this.DataLoader.Model.HexColorToDecimal(s.PlayerDPSGraphColor))),
             Stroke = new SolidColorPaint(new SKColor(this.DataLoader.Model.HexColorToDecimal(s.PlayerDPSGraphColor))) { StrokeThickness = 2 },
             Fill = new LinearGradientPaint(new SKColor(this.DataLoader.Model.HexColorToDecimal(s.PlayerDPSGraphColor, "7f")), new SKColor(this.DataLoader.Model.HexColorToDecimal(s.PlayerDPSGraphColor, "00")), new SKPoint(0.5f, 0), new SKPoint(0.5f, 1)),
         });

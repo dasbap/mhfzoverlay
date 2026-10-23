@@ -8,6 +8,38 @@ using Xunit;
 public class CompanionDamageTests
 {
     [Fact]
+    public void NamesFollowActorSlotsAndPreserveUtf8Text()
+    {
+        const long engine = 0x10000000;
+        byte[]? Read(long address, int count)
+        {
+            for (int actor = 1; actor <= 3; actor++)
+                if (address == engine + 0xDC6B750 + actor * 0x1050L + 0xB7C)
+                {
+                    var bytes = new byte[32];
+                    System.Text.Encoding.UTF8.GetBytes(new[] { "miss", "Sunny", "Láyla" }[actor - 1]).CopyTo(bytes, 0);
+                    return bytes;
+                }
+            return null;
+        }
+        Assert.Equal("miss", RainCompanionDamageReader.ReadName(Read, engine, 1));
+        Assert.Equal("Sunny", RainCompanionDamageReader.ReadName(Read, engine, 2));
+        Assert.Equal("Láyla", RainCompanionDamageReader.ReadName(Read, engine, 3));
+        Assert.Null(RainCompanionDamageReader.ReadName(Read, engine, 4));
+    }
+
+    [Fact]
+    public void InvalidOrUnterminatedNamesFallBackInsteadOfShowingGarbage()
+    {
+        const long engine = 0x10000000;
+        Assert.Null(RainCompanionDamageReader.ReadName((a, n) => null, engine, 1));
+        Assert.Null(RainCompanionDamageReader.ReadName((a, n) => new byte[32], engine, 1));
+        Assert.Null(RainCompanionDamageReader.ReadName((a, n) => System.Text.Encoding.ASCII.GetBytes(new string('x', 32)), engine, 1));
+        Assert.Null(RainCompanionDamageReader.ReadName((a, n) => new byte[] { 0xFF, 0 }, engine, 1));
+        Assert.Null(RainCompanionDamageReader.ReadName((a, n) => new byte[] { 65, 10, 0 }, engine, 1));
+    }
+
+    [Fact]
     public void DpsUsesTotalObservedDamageAndElapsedQuestTimeWithDefenseAtEachHit()
     {
         var tracker = new CompanionDamageTracker();

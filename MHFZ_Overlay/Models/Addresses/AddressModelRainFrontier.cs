@@ -57,6 +57,8 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
                 Values = this.companionPoints[i],
                 LineSmoothness = 0,
                 GeometrySize = 0,
+                GeometryFill = new SolidColorPaint(colors[i]),
+                GeometryStroke = new SolidColorPaint(colors[i]),
                 Stroke = new SolidColorPaint(colors[i]) { StrokeThickness = 2 },
                 Fill = null,
                 IsVisible = false,
@@ -83,7 +85,15 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
             var present = RainCompanionDamageReader.Read(memory.Read, this.engineBase,
                 this.GetNotRoad() ? 0xE37DD38 : 0xE37DF18, ids, this.companionDamage);
             for (int i = 0; i < 3; i++)
+            {
                 this.companionSeries[i].IsVisible = present[i] || this.companionDamage.Seen[i];
+                if (present[i])
+                {
+                    string name = RainCompanionDamageReader.ReadName(memory.Read, this.engineBase, i + 1)
+                        ?? $"Companion {i + 1}";
+                    this.companionSeries[i].Name = name + " ≈";
+                }
+            }
             int second = (int)elapsed;
             if (second == this.lastCompanionSecond) return;
             this.lastCompanionSecond = second;
@@ -101,6 +111,7 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
         {
             this.companionPoints[i].Clear();
             if (i < this.companionSeries.Count) this.companionSeries[i].IsVisible = false;
+            if (i < this.companionSeries.Count) this.companionSeries[i].Name = $"Companion {i + 1} ≈";
         }
     }
 
