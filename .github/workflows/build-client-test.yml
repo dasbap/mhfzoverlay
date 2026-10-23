@@ -21,22 +21,28 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: erfg12/memory.dll
-          ref: master
+          ref: 6f0b21756a60a3a7ee815d623a8dc2c99eab323b
           path: external/memory
       - name: Build missing Memory.dll x86 NuGet package
         shell: pwsh
         run: |
           dotnet pack external/memory/Memory/Memory.csproj --configuration Release --output ./local-packages /p:Platform=x86 /p:GeneratePackageOnBuild=false
           dotnet nuget add source "${{ github.workspace }}/local-packages" --name local-memory
+      - name: Test memory compatibility
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://dot.net/v1/dotnet-install.ps1 -OutFile "$env:RUNNER_TEMP/dotnet-install.ps1"
+          & "$env:RUNNER_TEMP/dotnet-install.ps1" -Runtime dotnet -Version 6.0.36 -Architecture x86 -InstallDir "${env:ProgramFiles(x86)}/dotnet" -NoPath
+          dotnet test MHFZ_Overlay.MemoryTests/MHFZ_Overlay.MemoryTests.csproj --configuration Release -- RunConfiguration.TargetPlatform=x86
       - name: Publish portable Windows build
         shell: pwsh
-        run: dotnet publish MHFZ_Overlay/MHFZ_Overlay.csproj --configuration Release --runtime win-x86 --self-contained false --output ./output /p:Version=0.41.1
+        run: dotnet publish MHFZ_Overlay/MHFZ_Overlay.csproj --configuration Release --runtime win-x86 --self-contained true --output ./output /p:Version=0.41.2
       - name: Archive test build
         shell: pwsh
-        run: Compress-Archive -Path ./output/* -DestinationPath ./MHFZ_Overlay-0.41.1-client-test-win-x86.zip
+        run: Compress-Archive -Path ./output/* -DestinationPath ./MHFZ_Overlay-0.41.2-client-test-win-x86.zip
       - name: Upload test build
         uses: actions/upload-artifact@v4
         with:
-          name: MHFZ_Overlay-0.41.1-client-test-win-x86
-          path: MHFZ_Overlay-0.41.1-client-test-win-x86.zip
+          name: MHFZ_Overlay-0.41.2-client-test-win-x86
+          path: MHFZ_Overlay-0.41.2-client-test-win-x86.zip
           if-no-files-found: error

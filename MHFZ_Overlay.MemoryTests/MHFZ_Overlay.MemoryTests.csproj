@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.9.0" />
+    <PackageReference Include="xunit" Version="2.7.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.7" />
+    <PackageReference Include="Memory.dll.x86" Version="1.2.28" />
+    <Compile Include="../MHFZ_Overlay/Services/GameProcess.cs" Link="GameProcess.cs" />
+    <Compile Include="../MHFZ_Overlay/Services/Memory/*.cs" Link="Memory/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

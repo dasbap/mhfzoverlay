@@ -596,6 +596,8 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task LoadOctoKit()
     {
+        if (!Program.UpdatesEnabled)
+            return;
         var releases = await this.ghClient.Repository.Release.GetAll("DorielRivalet", "MHFZ_Overlay");
         var latest = releases[0];
         var latestRelease = latest.TagName;

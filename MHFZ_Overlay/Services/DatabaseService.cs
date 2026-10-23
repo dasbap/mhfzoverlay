@@ -4163,11 +4163,16 @@ Message: {7}",
                 var dataValue2 = tableData2[dataName];
 
                 // Get the JSON representations of the values
-                var json1 = JsonConvert.SerializeObject(dataValue1);
-                var json2 = JsonConvert.SerializeObject(dataValue2);
+                var json1 = JToken.FromObject(dataValue1);
+                var json2 = JToken.FromObject(dataValue2);
+                if (dataName is "indexes" or "triggers")
+                {
+                    json1 = new JArray(json1.Children().OrderBy(item => (string?)item["name"], StringComparer.Ordinal));
+                    json2 = new JArray(json2.Children().OrderBy(item => (string?)item["name"], StringComparer.Ordinal));
+                }
 
                 // Check if the JSON representations are equal
-                if (json1 != json2)
+                if (!JToken.DeepEquals(json1, json2))
                 {
                     return false;
                 }
@@ -4308,7 +4313,7 @@ Message: {7}",
                 using (var cmd = new SQLiteCommand(conn))
                 {
                     // Query the database to get information about the tables, triggers, and indexes
-                    cmd.CommandText = "SELECT name, type, tbl_name, sql FROM sqlite_master WHERE type IN ('table', 'trigger', 'index')";
+                    cmd.CommandText = "SELECT name, type, tbl_name, sql FROM sqlite_master WHERE type IN ('table', 'trigger', 'index') ORDER BY type, name";
 
                     using (var reader = cmd.ExecuteReader())
                     {
@@ -16842,7 +16847,7 @@ Messages.InfoTitle, MessageBoxButton.OK, MessageBoxImage.Information);
                 var currentUserVersion = this.GetUserVersion(connection);
 
                 // this will always run the next time the user runs the program after a fresh install. So it always runs at least once.
-                if (Program.IsVelopackUpdating == false && ((Program.CurrentProgramVersion != null && Program.CurrentProgramVersion.Trim() != previousVersion.Trim()) || currentUserVersion == 0))
+                if (Program.IsVelopackUpdating == false && currentUserVersion < 7)
                 {
                     Logger.Info(CultureInfo.InvariantCulture, "Found different program version or userVersion 0. Current: {0}, Previous: {1}, userVersion: {2}", Program.CurrentProgramVersion, previousVersion, currentUserVersion);
 

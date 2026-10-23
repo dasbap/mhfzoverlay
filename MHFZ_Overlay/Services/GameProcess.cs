@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
+using MHFZ_Overlay.Services.Memory;
 
 namespace MHFZ_Overlay.Services;
 
@@ -30,11 +31,19 @@ public static class GameProcess
             return new GameMemoryProfile("mhfo-hd.dll", true, true);
         if (names.Contains("mhfo.dll"))
             return new GameMemoryProfile("mhfo.dll", false, true);
-        if (names.Contains("client.dll"))
-            return new GameMemoryProfile("client.dll", false, false);
+
+        if (process.ProcessName.Equals("client", StringComparison.OrdinalIgnoreCase))
+        {
+            using var memory = new ReadOnlyProcessMemory(process.Id);
+            var engineBase = MemoryModuleResolver.FindRainHgeEngine(memory);
+            if (engineBase.HasValue)
+                return new GameMemoryProfile(null, true, true, true, engineBase.Value);
+            return new GameMemoryProfile(null, false, false, true);
+        }
 
         return new GameMemoryProfile(null, false, false);
     }
 }
 
-public sealed record GameMemoryProfile(string? ModuleName, bool IsHighGradeEdition, bool LegacyOffsetsValidated);
+public sealed record GameMemoryProfile(string? ModuleName, bool IsHighGradeEdition, bool LegacyOffsetsValidated,
+    bool IsRainFrontier = false, long EngineBaseAddress = 0);

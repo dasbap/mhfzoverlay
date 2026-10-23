@@ -223,5 +223,8 @@ git_stats/*
 
 *.ncrunchproject
 StyleCop.Cache
+.tools/
+artifacts/
+game-memory-report.json
 bin
 obj

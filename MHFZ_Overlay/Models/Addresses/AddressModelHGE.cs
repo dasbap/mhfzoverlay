@@ -8,14 +8,15 @@ namespace MHFZ_Overlay.Models.Addresses;
 using System.Globalization;
 using Memory;
 using MHFZ_Overlay.ViewModels.Windows;
+using MHFZ_Overlay.Services;
 
 /// <summary>
 /// Inherits from AddressModel and provides the memory address of the hit count value (etc.) when the game is running in HGE mode.
 /// </summary>
-public sealed class AddressModelHGE : AddressModel
+public class AddressModelHGE : AddressModel
 {
-    public AddressModelHGE(Mem m)
-        : base(m)
+    public AddressModelHGE(Mem m, GameMemoryProfile? profile = null)
+        : base(m, profile)
     {
         // empty
     }

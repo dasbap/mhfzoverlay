@@ -31,6 +31,7 @@ using MHFZ_Overlay.Models.Collections;
 using MHFZ_Overlay.Models.Constant;
 using MHFZ_Overlay.Models.Structures;
 using MHFZ_Overlay.Services;
+using MHFZ_Overlay.Services.Memory;
 using MHFZ_Overlay.Services.Converter;
 using NLog;
 using RESTCountries.NET.Models;
@@ -45,7 +46,7 @@ using Application = System.Windows.Application;
 /// <seealso cref="INotifyPropertyChanged" />
 public abstract class AddressModel : INotifyPropertyChanged
 {
-    public readonly Mem M;
+    public readonly GameMemoryReader M;
 
     private static readonly NLog.Logger LoggerInstance = NLog.LogManager.GetCurrentClassLogger();
 
@@ -71,11 +72,11 @@ public abstract class AddressModel : INotifyPropertyChanged
 
     private int maxSharpness;
 
-    public AddressModel(Mem m)
+    public AddressModel(Mem m, GameMemoryProfile? profile = null)
     {
         LoggerInstance.Info(CultureInfo.InvariantCulture, $"AddressModel initialized");
         LoggerInstance.Trace(new StackTrace().ToString());
-        this.M = m;
+        this.M = new GameMemoryReader(m, profile);
     }
 
     public static string FullCurrentProgramVersion => string.Format(CultureInfo.InvariantCulture, "Monster Hunter Frontier Z Overlay {0}", Program.CurrentProgramVersion);
@@ -1619,7 +1620,7 @@ public abstract class AddressModel : INotifyPropertyChanged
             return "No";
         }
 
-        var pidToSearch = this.m.GetProcIdFromName("mhf");
+        var pidToSearch = GameProcess.GetId();
 
         // Init a condition indicating that you want to search by process id.
         var condition = new PropertyCondition(
@@ -11813,10 +11814,16 @@ After all that you’ve unlocked magnet spike! You should get a material to make
             s.GameFolderPath + @"\dat\mhfinf.bin",
             s.GameFolderPath + @"\dat\mhfemd.bin",
             s.GameFolderPath + @"\dat\mhfsqd.bin",
-            s.GameFolderPath + @"\mhfo.dll",
-            s.GameFolderPath + @"\mhfo-hd.dll",
-            s.GameFolderPath + @"\mhf.exe",
         };
+
+        var isRain = File.Exists(Path.Combine(s.GameFolderPath ?? string.Empty, "client.exe"));
+        findFiles.Add(Path.Combine(s.GameFolderPath ?? string.Empty, isRain ? "client.exe" : "mhf.exe"));
+        if (isRain)
+            findFiles.Add(Path.Combine(s.GameFolderPath ?? string.Empty, "client.dll"));
+        else if (File.Exists(Path.Combine(s.GameFolderPath ?? string.Empty, "mhfo-hd.dll")))
+            findFiles.Add(Path.Combine(s.GameFolderPath ?? string.Empty, "mhfo-hd.dll"));
+        else
+            findFiles.Add(Path.Combine(s.GameFolderPath ?? string.Empty, "mhfo.dll"));
 
         // check if the folder is named dat and contains dat, emd, and sqd.
         if (s.GameFolderPath == string.Empty || s.GameFolderPath == null)
@@ -11838,13 +11845,14 @@ After all that you’ve unlocked magnet spike! You should get a material to make
         }
 
         // Get a list of file names in the game folder
-        var gameFolderFiles = Directory.EnumerateFiles(s.GameFolderPath);
+        var gameFolderFiles = Directory.Exists(s.GameFolderPath)
+            ? Directory.EnumerateFiles(s.GameFolderPath).ToArray() : Array.Empty<string>();
 
         // Get the intersection of the findFiles list and the gameFolderFiles list
-        var intersection = findFiles.Intersect(gameFolderFiles);
+        var missingFiles = findFiles.Where(path => !File.Exists(path)).ToArray();
 
         // If the intersection is not empty, it means that all the files in the findFiles list are present in the game folder
-        if (intersection.Any())
+        if (missingFiles.Length == 0)
         {
             // All required files are present
             return true;

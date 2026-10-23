@@ -25,6 +25,8 @@ using System.IO;
 
 public class Program
 {
+    // Compatibility builds use a separate release channel and must never install upstream binaries.
+    public static bool UpdatesEnabled => false;
     public static bool WasFirstRun { get; private set; }
 
     public static bool WasJustUpdated { get; private set; }
@@ -165,6 +167,11 @@ MessageBoxImage.Information);
 
     public static async Task UpdateMyApp()
     {
+        if (!UpdatesEnabled)
+        {
+            MessageBox.Show("Automatic updates are disabled for this compatibility build. Download a new build from dasbap/mhfzoverlay.", "MHF-Z Overlay", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         IsVelopackUpdating = true;
         var splashScreen = new SplashScreen("./Assets/Icons/png/loading.png");
         splashScreen.Show(false);

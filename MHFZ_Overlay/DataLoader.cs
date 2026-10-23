@@ -90,6 +90,8 @@ public sealed class DataLoader
             }
             catch (Exception ex)
             {
+                if (GameProcess.Find()?.ProcessName == "client")
+                    throw new InvalidOperationException("Rain Frontier engine could not be validated. Statistics were not initialized.", ex);
                 // TODO: does this warrant the program closing?
                 // ReShade or similar programs might trigger this warning. Does these affect overlay functionality?
                 // Imulion's version does not have anything in the catch block.
@@ -98,7 +100,11 @@ public sealed class DataLoader
                 MessageBox.Show("Could not create code cave. ReShade or similar programs might trigger this error. Also make sure you are not loading the overlay when on game launcher.", Messages.ErrorTitle, MessageBoxButton.OK, MessageBoxImage.Error);
             }
 
-            if (!this.IsHighGradeEdition)
+            if (this.memoryProfile is { IsRainFrontier: true })
+            {
+                this.Model = new AddressModelRainFrontier(this.m, this.memoryProfile, pID);
+            }
+            else if (!this.IsHighGradeEdition)
             {
                 LoggerInstance.Info(CultureInfo.InvariantCulture, "Running game in Non-HGE");
                 this.Model = new AddressModelNotHGE(this.m);
@@ -121,7 +127,7 @@ public sealed class DataLoader
             var overlayHash = DatabaseManager.StoreOverlayHash();
             if (GameProcess.Find()?.ProcessName == "client")
             {
-                LoggerInstance.Warn("Skipping location and quest validation for client.exe because legacy memory offsets are not verified");
+                LoggerInstance.Info("Rain engine recognized; allowing overlay startup at the current game location.");
             }
             else
             {
@@ -271,6 +277,8 @@ public sealed class DataLoader
     // needed for getting data
     private readonly Mem m = new ();
 
+    private GameMemoryProfile? memoryProfile;
+
     /// <summary>
     /// Index for the dll.
     /// </summary>
@@ -299,6 +307,9 @@ public sealed class DataLoader
         // then we check for disallowed duplicates
         foreach (var process in processList)
         {
+            if (process.ProcessName.Equals("gameoverlayui", StringComparison.OrdinalIgnoreCase)
+                || process.ProcessName.Equals("gameoverlayui64", StringComparison.OrdinalIgnoreCase))
+                continue;
             if (this.allowedProcesses.Any(s => process.ProcessName.Contains(s)) && process.ProcessName != "MHFZ_Overlay")
             {
                 continue;
@@ -443,7 +454,7 @@ public sealed class DataLoader
 
         if (proc.ProcessName == "client")
         {
-            LoggerInstance.Warn("Skipping legacy mhfo.dll code cave on client.exe until its memory layout is validated");
+            LoggerInstance.Info("Legacy code injection disabled for Rain; HP is decoded with read-only memory access.");
             return;
         }
 
@@ -510,7 +521,15 @@ public sealed class DataLoader
         }
 
         var profile = GameProcess.DetectMemoryProfile(proccess);
+        this.memoryProfile = profile;
         this.IsHighGradeEdition = profile.IsHighGradeEdition;
+        if (profile.IsRainFrontier)
+        {
+            if (!profile.LegacyOffsetsValidated)
+                throw new InvalidOperationException("Rain Frontier engine not recognized. Keep the game open past the launcher; this engine version may require new signatures.");
+            LoggerInstance.Info("Rain Frontier HGE engine validated at 0x{0:X8}. Legacy injection disabled.", profile.EngineBaseAddress);
+            return proccess;
+        }
         this.index = profile.ModuleName == null
             ? -1
             : proccess.Modules.Cast<ProcessModule>()
@@ -519,12 +538,6 @@ public sealed class DataLoader
         if (!profile.LegacyOffsetsValidated)
         {
             LoggerInstance.Warn("No validated legacy memory profile available for process {0}. Module: {1}. Statistics may be unavailable.", proccess.ProcessName, profile.ModuleName ?? "none");
-        }
-
-        if (this.index < 0 && proccess.ProcessName == "client")
-        {
-            this.index = proccess.Modules.Cast<ProcessModule>().ToList()
-                .FindIndex(module => module.ModuleName.Equals("client.exe", StringComparison.OrdinalIgnoreCase));
         }
 
         if (this.index < 0)

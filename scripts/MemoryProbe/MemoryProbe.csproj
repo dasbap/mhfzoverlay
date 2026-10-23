@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../MHFZ_Overlay/Services/GameProcess.cs" Link="GameProcess.cs" />
+    <Compile Include="../../MHFZ_Overlay/Services/Memory/ReadOnlyProcessMemory.cs" Link="ReadOnlyProcessMemory.cs" />
+    <Compile Include="../../MHFZ_Overlay/Services/Memory/MemoryModuleResolver.cs" Link="MemoryModuleResolver.cs" />
+    <Compile Include="../../MHFZ_Overlay/Services/Memory/HgeHealthDecoder.cs" Link="HgeHealthDecoder.cs" />
+    <Compile Include="../../MHFZ_Overlay/Services/Memory/HgeMonsterHealthReader.cs" Link="HgeMonsterHealthReader.cs" />
+  </ItemGroup>
+</Project>
