@@ -2,6 +2,12 @@ namespace MHFZ_Overlay.Models.Addresses;
 
 using System;
 using System.Globalization;
+using System.Collections.ObjectModel;
+using System.Collections.Generic;
+using LiveChartsCore.Defaults;
+using LiveChartsCore.SkiaSharpView;
+using LiveChartsCore.SkiaSharpView.Painting;
+using SkiaSharp;
 using global::Memory;
 using MHFZ_Overlay.Services;
 using MHFZ_Overlay.Services.Memory;
@@ -16,6 +22,87 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
     private int roadQuest;
     private int roadFloor = -1;
     private long lastRoadHealthRead;
+    private readonly CompanionDamageTracker companionDamage = new ();
+    private readonly ObservableCollection<ObservablePoint>[] companionPoints = { new (), new (), new () };
+    private readonly List<LineSeries<ObservablePoint>> companionSeries = new ();
+    private long lastCompanionRead;
+    private int lastCompanionSecond = -1;
+
+    public override bool HasCompanionDpsGraph => true;
+
+    public override LiveChartsCore.Measure.LegendPosition CompanionDpsLegendPosition => LiveChartsCore.Measure.LegendPosition.Top;
+
+    public override string CompanionDpsGraphStatus
+    {
+        get
+        {
+            string status = "Companions ≈ THP/s · observed estimate";
+            for (int i = 0; i < 3; i++)
+                if (this.companionDamage.Saturated[i]) status += $" · C{i + 1} capped: unavailable";
+            if (this.companionDamage.HistoricalEstimate) status += " · joined mid-counter";
+            if (this.companionDamage.CounterReset) status += " · counter reset";
+            return status;
+        }
+    }
+
+    public override void InitializeCompanionDpsGraph()
+    {
+        if (this.companionSeries.Count > 0) return;
+        SKColor[] colors = { new (0xF9, 0xE2, 0xAF), new (0x89, 0xDC, 0xEB), new (0xCB, 0xA6, 0xF7) };
+        for (int i = 0; i < 3; i++)
+        {
+            var series = new LineSeries<ObservablePoint>
+            {
+                Name = $"Companion {i + 1} ≈",
+                Values = this.companionPoints[i],
+                LineSmoothness = 0,
+                GeometrySize = 0,
+                Stroke = new SolidColorPaint(colors[i]) { StrokeThickness = 2 },
+                Fill = null,
+                IsVisible = false,
+            };
+            this.companionSeries.Add(series);
+            this.DamagePerSecondSeries.Add(series);
+        }
+    }
+
+    public override void UpdateCompanionDpsGraph()
+    {
+        long now = Environment.TickCount64;
+        if (now - this.lastCompanionRead < 100 || this.companionSeries.Count != 3) return;
+        this.lastCompanionRead = now;
+        if (this.QuestID() == 0 || this.QuestState() != 0) return;
+        double elapsed = this.GetCurrentQuestElapsedTimeInSeconds();
+        if (!double.IsFinite(elapsed) || elapsed <= 0) return;
+        int[] ids = this.GetNotRoad()
+            ? new[] { this.LargeMonster1ID(), this.LargeMonster2ID(), this.LargeMonster3ID(), this.LargeMonster4ID() }
+            : new[] { this.RoadSelectedMonster() == 0 ? this.LargeMonster1ID() : this.LargeMonster2ID(), 0, 0, 0 };
+        using var memory = new ReadOnlyProcessMemory(this.processId);
+        lock (this.DamagePerSecondSync)
+        {
+            var present = RainCompanionDamageReader.Read(memory.Read, this.engineBase,
+                this.GetNotRoad() ? 0xE37DD38 : 0xE37DF18, ids, this.companionDamage);
+            for (int i = 0; i < 3; i++)
+                this.companionSeries[i].IsVisible = present[i] || this.companionDamage.Seen[i];
+            int second = (int)elapsed;
+            if (second == this.lastCompanionSecond) return;
+            this.lastCompanionSecond = second;
+            for (int i = 0; i < 3; i++)
+                if (this.companionDamage.Seen[i])
+                    this.companionPoints[i].Add(new ObservablePoint(elapsed, this.companionDamage.Dps(i, elapsed)));
+        }
+    }
+
+    public override void ClearCompanionDpsGraph()
+    {
+        this.companionDamage.Reset();
+        this.lastCompanionSecond = -1;
+        for (int i = 0; i < 3; i++)
+        {
+            this.companionPoints[i].Clear();
+            if (i < this.companionSeries.Count) this.companionSeries[i].IsVisible = false;
+        }
+    }
 
     public AddressModelRainFrontier(Mem memory, GameMemoryProfile profile, int processId)
         : base(memory, profile)

@@ -565,12 +565,15 @@ public partial class MainWindow : Window
 
         this.DataLoader.Model.DamagePerSecondSeries.Add(new LineSeries<ObservablePoint>
         {
+            Name = "You",
             Values = this.DataLoader.Model.DamagePerSecondCollection,
             LineSmoothness = .5,
             GeometrySize = 0,
             Stroke = new SolidColorPaint(new SKColor(this.DataLoader.Model.HexColorToDecimal(s.PlayerDPSGraphColor))) { StrokeThickness = 2 },
             Fill = new LinearGradientPaint(new SKColor(this.DataLoader.Model.HexColorToDecimal(s.PlayerDPSGraphColor, "7f")), new SKColor(this.DataLoader.Model.HexColorToDecimal(s.PlayerDPSGraphColor, "00")), new SKPoint(0.5f, 0), new SKPoint(0.5f, 1)),
         });
+
+        this.DataLoader.Model.InitializeCompanionDpsGraph();
 
         this.DataLoader.Model.ActionsPerMinuteSeries.Add(new LineSeries<ObservablePoint>
         {
@@ -649,6 +652,7 @@ The process may take some time, as the program attempts to download from GitHub 
 
             this.CreateDamageNumber();
             await this.CheckQuestStateForDatabaseLogging();
+            this.DataLoader.Model.UpdateCompanionDpsGraph();
 
             // TODO should this be here or somewhere else?
             // this is also for database logging

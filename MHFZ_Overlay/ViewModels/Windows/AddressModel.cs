@@ -11114,6 +11114,20 @@ After all that you’ve unlocked magnet spike! You should get a material to make
 
     public ObservableCollection<ObservablePoint> DamagePerSecondCollection { get; set; } = new ();
 
+    public virtual bool HasCompanionDpsGraph => false;
+
+    public virtual string CompanionDpsGraphStatus => string.Empty;
+
+    public virtual LiveChartsCore.Measure.LegendPosition CompanionDpsLegendPosition => LiveChartsCore.Measure.LegendPosition.Hidden;
+
+    public SolidColorPaint DpsLegendTextPaint { get; } = new (new SKColor(0xCD, 0xD6, 0xF4));
+
+    public virtual void InitializeCompanionDpsGraph() { }
+
+    public virtual void UpdateCompanionDpsGraph() { }
+
+    public virtual void ClearCompanionDpsGraph() { }
+
     public ObservableCollection<ObservablePoint> ActionsPerMinuteCollection { get; set; } = new ();
 
     public ObservableCollection<ObservablePoint> HitsPerSecondCollection { get; set; } = new ();
@@ -13497,6 +13511,7 @@ After all that you’ve unlocked magnet spike! You should get a material to make
         lock (this.DamagePerSecondSync)
         {
             this.DamagePerSecondCollection.Clear();
+            this.ClearCompanionDpsGraph();
         }
 
         lock (this.HitsPerSecondSync)

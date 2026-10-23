@@ -655,7 +655,10 @@
                 <RowDefinition Height="1*"/>
             </Grid.RowDefinitions>
             <Border x:Name="PlayerDPSGraphGridBorder" BorderBrush="{StaticResource Red}" BorderThickness="0" Grid.Column="0" Grid.Row="0"/>
-            <lvc:CartesianChart Background="{Binding Source={StaticResource Settings},Path=PlayerDPSGraphBackground}" Series="{Binding DamagePerSecondSeries}" SyncContext="{Binding DamagePerSecondSync}" XAxes="{Binding XAxes}" YAxes="{Binding DamagePerSecondYAxes}"/>
+            <DockPanel LastChildFill="True">
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding CompanionDpsGraphStatus}" FontSize="10" Foreground="#CDD6F4" TextWrapping="Wrap" IsHitTestVisible="False" Visibility="{Binding HasCompanionDpsGraph, Converter={StaticResource BoolToVis}}" ToolTip="Estimated companion damage divided by elapsed quest time. Slots follow the loaded party order; names are not yet read. Special/status damage may be missing. A capped counter makes that companion's DPS unavailable."/>
+                <lvc:CartesianChart Background="{Binding Source={StaticResource Settings},Path=PlayerDPSGraphBackground}" Series="{Binding DamagePerSecondSeries}" SyncContext="{Binding DamagePerSecondSync}" XAxes="{Binding XAxes}" YAxes="{Binding DamagePerSecondYAxes}" LegendPosition="{Binding CompanionDpsLegendPosition}" LegendTextSize="10" LegendTextPaint="{Binding DpsLegendTextPaint}"/>
+            </DockPanel>
         </Grid>
         <Grid x:Name="PlayerAPMGraphGrid" Canvas.Left="{Binding Source={StaticResource Settings},Path=PlayerAPMGraphX}"  Canvas.Top="{Binding Source={StaticResource Settings},Path=PlayerAPMGraphY}" Width="{Binding Source={StaticResource Settings},Path=PlayerAPMGraphWidth}" Height="{Binding Source={StaticResource Settings},Path=PlayerAPMGraphHeight}" MouseLeftButtonDown="ElementMouseLeftButtonDown"
                Visibility="{Binding ElementName=Window, Path=DataLoader.Model.ShowPlayerAPMGraph, Converter={StaticResource BoolToVis}}">
