@@ -22,8 +22,10 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
     private int roadQuest;
     private int roadFloor = -1;
     private long lastRoadHealthRead;
-    private readonly CompanionDamageTracker companionDamage = new ();
+    private RainHealthDamageSampler? companionSampler;
     private readonly ObservableCollection<ObservablePoint>[] companionPoints = { new (), new (), new () };
+    private readonly ObservableCollection<ObservablePoint> unassignedPoints = new ();
+    private LineSeries<ObservablePoint>? unassignedSeries;
     private readonly List<LineSeries<ObservablePoint>> companionSeries = new ();
     private long lastCompanionRead;
     private int lastCompanionSecond = -1;
@@ -37,15 +39,14 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
     {
         get
         {
-            string status = "Companions ≈ THP/s · observed estimate";
-            for (int i = 0; i < 3; i++)
-                if (this.companionDamage.Saturated[i])
-                {
-                    string name = i < this.companionSeries.Count ? this.companionSeries[i].Name?.Replace(" ≈", string.Empty) ?? $"C{i + 1}" : $"C{i + 1}";
-                    status += $" · {name}: limit reached, unavailable";
-                }
-            if (this.companionDamage.HistoricalEstimate) status += " · partial history";
-            if (this.companionDamage.CounterReset) status += " · interrupted tracking";
+            string status = "Companions ≈ THP/s · observed HP loss";
+            if (this.companionSampler == null) return status;
+            lock (this.companionSampler.Sync)
+            {
+                long unknown = this.companionSampler.Tracker.UnassignedDamage;
+                if (unknown > 0) status += $" · {unknown:N0} THP unassigned";
+                if (this.companionSampler.Tracker.PartialHistory) status += " · partial history";
+            }
             return status;
         }
     }
@@ -71,7 +72,24 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
             this.companionSeries.Add(series);
             this.DamagePerSecondSeries.Add(series);
         }
+        var unknownColor = new SKColor(0xA6, 0xAD, 0xC8);
+        this.unassignedSeries = new LineSeries<ObservablePoint>
+        {
+            Name = "Unassigned",
+            Values = this.unassignedPoints,
+            LineSmoothness = 0,
+            GeometrySize = 0,
+            GeometryFill = new SolidColorPaint(unknownColor),
+            GeometryStroke = new SolidColorPaint(unknownColor),
+            Stroke = new SolidColorPaint(unknownColor) { StrokeThickness = 1 },
+            Fill = null,
+            IsVisible = false,
+        };
+        this.DamagePerSecondSeries.Add(this.unassignedSeries);
+        this.companionSampler = new RainHealthDamageSampler(this.processId, this.engineBase);
     }
+
+    public override void StopCompanionDpsSampling() => this.companionSampler?.Dispose();
 
     public override void UpdateCompanionDpsGraph()
     {
@@ -103,18 +121,19 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
         int[] ids = this.GetNotRoad()
             ? new[] { this.LargeMonster1ID(), this.LargeMonster2ID(), this.LargeMonster3ID(), this.LargeMonster4ID() }
             : new[] { this.RoadSelectedMonster() == 0 ? this.LargeMonster1ID() : this.LargeMonster2ID(), 0, 0, 0 };
-        using var memory = new ReadOnlyProcessMemory(this.processId);
+        if (this.companionSampler == null) return;
+        this.companionSampler.Configure(quest, this.GetNotRoad() ? -1 : this.RoadFloor(),
+            this.GetNotRoad() ? 0xE37DD38 : 0xE37DF18, ids);
         lock (this.DamagePerSecondSync)
+        lock (this.companionSampler.Sync)
         {
-            var present = RainCompanionDamageReader.Read(memory.Read, this.engineBase,
-                this.GetNotRoad() ? 0xE37DD38 : 0xE37DF18, ids, this.companionDamage);
+            var present = this.companionSampler.Present;
             for (int i = 0; i < 3; i++)
             {
-                this.companionSeries[i].IsVisible = present[i] || this.companionDamage.Seen[i];
+                this.companionSeries[i].IsVisible = present[i] || this.companionPoints[i].Count > 0;
                 if (present[i])
                 {
-                    string name = RainCompanionDamageReader.ReadName(memory.Read, this.engineBase, i + 1)
-                        ?? $"Companion {i + 1}";
+                    string name = this.companionSampler.Names[i] ?? $"Companion {i + 1}";
                     this.companionSeries[i].Name = name + " ≈";
                 }
             }
@@ -122,14 +141,21 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
             if (second == this.lastCompanionSecond) return;
             this.lastCompanionSecond = second;
             for (int i = 0; i < 3; i++)
-                if (this.companionDamage.Seen[i])
-                    this.companionPoints[i].Add(new ObservablePoint(elapsed, this.companionDamage.Dps(i, elapsed)));
+                if (present[i] || this.companionPoints[i].Count > 0)
+                    this.companionPoints[i].Add(new ObservablePoint(elapsed, this.companionSampler.Tracker.Dps(i + 1, elapsed)));
+            if (this.unassignedSeries != null && this.companionSampler.Tracker.UnassignedDamage > 0)
+            {
+                this.unassignedSeries.IsVisible = true;
+                this.unassignedPoints.Add(new ObservablePoint(elapsed, this.companionSampler.Tracker.UnassignedDamage / elapsed));
+            }
         }
     }
 
     public override void ClearCompanionDpsGraph()
     {
-        this.companionDamage.Reset();
+        this.companionSampler?.Reset();
+        this.unassignedPoints.Clear();
+        if (this.unassignedSeries != null) this.unassignedSeries.IsVisible = false;
         this.companionQuest = 0;
         this.lastCompanionSecond = -1;
         for (int i = 0; i < 3; i++)

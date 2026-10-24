@@ -1,4 +1,4 @@
-# Rain Frontier compatibility (0.41.8 test build)
+# Rain Frontier compatibility (0.41.9 test build)
 
 ## Findings from the installed clients
 
@@ -139,7 +139,7 @@ at 227 after his reported KO. The routine at engine + 0x8C08BE indexes by the
 attacker and clamps the ordinary branch to 32767. The source can therefore stop
 recording contributions before the monster dies, even for a 30000-THP monster.
 
-Rain's DPS chart adds three colored companion series. Each estimates
+Versions 0.41.6–0.41.8 added three colored companion series. Each estimated
 THP damage by accumulating counter increments multiplied by the defense sampled
 with that increment; DPS is that estimated total divided by elapsed quest time,
 using the same time denominator as the player's existing graph. NPC identity is
@@ -176,6 +176,52 @@ of QuestState: abandoning the live quest returned to Mezeporta (area 200, QuestI
 leaving the old chart visible. The new chart reset does not alter game state or
 quest database contents. Saturation status now names the affected companion and
 historical initialization is described as partial history.
+
+### Read-only workaround for capped companion contributions (0.41.9)
+
+The chart now uses observed **true HP loss**, rather than multiplying the capped
+contribution counter by a sampled defense. It retains the elapsed-quest-time
+denominator: cumulative observed damage / elapsed quest seconds. The existing
+player DPS and EHP/THP display formulas remain unchanged.
+
+A read-only sampler requests a 10 ms interval independently of the UI refresh
+rate. The monster's last attack descriptor at +0x8C8 points to an attacker at
+descriptor +0xAC. Only active, matching static actor headers are accepted;
+companion identity is checked separately to exclude human players. Body-part
+pending damage at +0x854 and attacker bytes at +0xCDE help reject mixed sources.
+Recent contribution-counter changes are used only as an ambiguity check, never
+as the damage amount. HP changes retain their original source while being
+confirmed across at least 30 ms, so a later attack cannot steal that attribution
+and a transient low HP decode cannot become damage.
+
+Detected mixed hits, missing or recycled sources, and sampling gaps longer than
+100 ms contribute to a separate gray **Unassigned** curve. This is deliberately
+an estimate: polling can miss simultaneous attacks, and the last attack source
+does not prove ownership of every indirect/status HP loss. Unassigned damage
+must not be proportionally redistributed or extrapolated into companion totals.
+Earlier damage when attaching mid-quest is not reconstructed. Road floor changes
+clear encounter baselines, while a new quest or return to town clears totals.
+The sampler requests only query/read process rights and is disposed on close.
+
+Controlled captures on 2026-10-24 used a single companion, then two companions
+with the player initially idle. After Layla's contribution stayed at 32767,
+109 further HP drops retained her attack source. Replaying that segment through
+the new tracker attributes 2732 further THP to Layla. A fresh two-companion
+capture began at 30000 THP and ended at 15476: replay accounts for all 14524
+THP as 7747 attributed to Layla, 5008 to Graham, 159 to the player and 1610
+unassigned. The player joined briefly for eight recorded hits;
+his source remained distinct. A reported Magnet Spike ultimate coincided with
+the test, but missing-source damage cannot be confidently assigned to it.
+
+Regression coverage includes capped counters, retaining the source at the HP
+change, excluding player/unknown damage from bots, transient rekeying values,
+mixed hits, sampling gaps, reused Road actor addresses, quest reset and recycled
+attack descriptors. Live chart validation of this version is recorded separately
+from capture replay; replay alone does not establish exact individual DPS.
+The 0.41.9 build started successfully against the restarted Rain client. The user
+confirmed companion names and rising curves in the chart; a live sampler read Layla, Graham and
+miss, with independent damage increments for Layla and Graham while the player's
+hit counter stayed at zero. No ERROR/FATAL entry appeared during that check.
 
 ## Reproduce
 

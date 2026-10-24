@@ -11128,6 +11128,8 @@ After all that you’ve unlocked magnet spike! You should get a material to make
 
     public virtual void ClearCompanionDpsGraph() { }
 
+    public virtual void StopCompanionDpsSampling() { }
+
     public ObservableCollection<ObservablePoint> ActionsPerMinuteCollection { get; set; } = new ();
 
     public ObservableCollection<ObservablePoint> HitsPerSecondCollection { get; set; } = new ();

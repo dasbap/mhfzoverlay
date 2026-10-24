@@ -38,13 +38,13 @@ jobs:
           dotnet test MHFZ_OverlayTest/MHFZ_OverlayTest.csproj --configuration Release -- RunConfiguration.TargetPlatform=x86
       - name: Publish portable Windows build
         shell: pwsh
-        run: dotnet publish MHFZ_Overlay/MHFZ_Overlay.csproj --configuration Release --runtime win-x86 --self-contained true --output ./output /p:Version=0.41.8
+        run: dotnet publish MHFZ_Overlay/MHFZ_Overlay.csproj --configuration Release --runtime win-x86 --self-contained true --output ./output /p:Version=0.41.9
       - name: Archive test build
         shell: pwsh
-        run: Compress-Archive -Path ./output/* -DestinationPath ./MHFZ_Overlay-0.41.8-client-test-win-x86.zip
+        run: Compress-Archive -Path ./output/* -DestinationPath ./MHFZ_Overlay-0.41.9-client-test-win-x86.zip
       - name: Upload test build
         uses: actions/upload-artifact@v4
         with:
-          name: MHFZ_Overlay-0.41.8-client-test-win-x86
-          path: MHFZ_Overlay-0.41.8-client-test-win-x86.zip
+          name: MHFZ_Overlay-0.41.9-client-test-win-x86
+          path: MHFZ_Overlay-0.41.9-client-test-win-x86.zip
           if-no-files-found: error

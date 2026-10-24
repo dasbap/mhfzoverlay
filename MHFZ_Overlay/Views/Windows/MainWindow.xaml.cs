@@ -141,6 +141,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
+        this.DataLoader?.Model.StopCompanionDpsSampling();
         _hotkeyManager?.Dispose();
     }
 
