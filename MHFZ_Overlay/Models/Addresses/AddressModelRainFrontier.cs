@@ -23,6 +23,7 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
     private int roadFloor = -1;
     private long lastRoadHealthRead;
     private RainHealthDamageSampler? companionSampler;
+    private readonly ObservedPlayerDamagePublisher playerDamage = new ();
     private readonly ObservableCollection<ObservablePoint>[] companionPoints = { new (), new (), new () };
     private readonly ObservableCollection<ObservablePoint> unassignedPoints = new ();
     private LineSeries<ObservablePoint>? unassignedSeries;
@@ -39,7 +40,7 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
     {
         get
         {
-            string status = "Companions ≈ THP/s · observed HP loss";
+            string status = "DPS ≈ THP/s · observed HP loss";
             if (this.companionSampler == null) return status;
             lock (this.companionSampler.Sync)
             {
@@ -90,6 +91,15 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
     }
 
     public override void StopCompanionDpsSampling() => this.companionSampler?.Dispose();
+
+    public override int? CollectObservedPlayerDamage()
+    {
+        if (this.companionSampler == null || this.companionQuest == 0
+            || this.companionQuest != this.QuestID()) return 0;
+        lock (this.companionSampler.Sync)
+            return this.playerDamage.Collect(this.companionSampler.Tracker.Damage[0],
+                this.TimeInt(), this.DamageDealtDictionary);
+    }
 
     public override void UpdateCompanionDpsGraph()
     {
@@ -154,6 +164,9 @@ public sealed class AddressModelRainFrontier : AddressModelHGE
     public override void ClearCompanionDpsGraph()
     {
         this.companionSampler?.Reset();
+        this.playerDamage.Reset();
+        this.DamageDealtDictionary.Clear();
+        this.DPS = 0;
         this.unassignedPoints.Clear();
         if (this.unassignedSeries != null) this.unassignedSeries.IsVisible = false;
         this.companionQuest = 0;

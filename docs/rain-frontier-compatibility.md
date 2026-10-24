@@ -1,4 +1,4 @@
-# Rain Frontier compatibility (0.41.9 test build)
+# Rain Frontier compatibility (0.41.10 test build)
 
 ## Findings from the installed clients
 
@@ -222,6 +222,30 @@ The 0.41.9 build started successfully against the restarted Rain client. The use
 confirmed companion names and rising curves in the chart; a live sampler read Layla, Graham and
 miss, with independent damage increments for Layla and Graham while the player's
 hit counter stayed at zero. No ERROR/FATAL entry appeared during that check.
+
+### Attribute Reflect to the player (0.41.10)
+
+A controlled Tigrex test with Reflect +3 / Reflect Z, guarding only, no companions
+and no Halk captured six HP losses (159, 170, 155, 181, 136, 136): 29960 to
+29023 THP, 937 total. Each loss was attributed to local actor 0 by the coherent
+health reader, while the native player damage counter stayed at zero. Thus the
+previous `You` curve missed these damage events even though the new reader saw them.
+
+Rain now publishes the sampler's **single observed player total** to the existing
+damage history. `You`, total damage, quest-history DPS and damage-number events
+share this source for ordinary attacks and Reflect. The native damage-counter
+path is bypassed for Rain so those same attacks cannot be counted twice. Other
+clients keep their existing counter path. The original DPS denominator and the
+THP-to-EHP damage-number display conversion are unchanged.
+
+Publication accumulates multiple observations sharing a time key, ignores repeat
+polls of the same total, and resets with the quest/graph. Unknown damage remains
+Unassigned. Player attribution now has the same polling, mixed-hit and partial
+history limitations as the companion curves; earlier player damage is not
+reconstructed when attaching mid-quest.
+
+The captured 937-THP sequence and mixed player/companion/unknown events are covered
+by publisher tests, including duplicate polling, a shared time key and quest reset.
 
 ## Reproduce
 

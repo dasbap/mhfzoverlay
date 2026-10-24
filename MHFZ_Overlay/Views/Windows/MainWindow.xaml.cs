@@ -897,6 +897,15 @@ The process may take some time, as the program attempts to download from GitHub 
             return;
         }
 
+        var observedDamage = this.DataLoader.Model.CollectObservedPlayerDamage();
+        if (observedDamage.HasValue)
+        {
+            // Rain's observed history includes Reflect and ordinary attacks.
+            // Do not also insert the native counter for those same HP losses.
+            if (observedDamage.Value > 0) this.CreateDamageNumberLabel(observedDamage.Value);
+            return;
+        }
+
         var damage = 0;
         if (this.DataLoader.Model.HitCountInt() == 0)
         {
