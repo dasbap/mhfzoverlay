@@ -16,6 +16,9 @@ public static class RainHealthDamageReader
         var counters = new ushort[4];
         for (int i = 0; i < 4; i++) counters[i] = BitConverter.ToUInt16(state, i * 2);
         uint descriptor = BitConverter.ToUInt32(state, 0x7C);
+        // Tonfa stack consumption explicitly clears +0x8C8 (1087012A /
+        // 10870246 in the reference engine). Old part-owner bytes do not prove
+        // who triggered that shared effect when this descriptor is absent.
         int? actor = null;
         if (descriptor >= 0x10000)
         {

@@ -568,8 +568,8 @@ public partial class MainWindow : Window
         {
             Name = "You",
             Values = this.DataLoader.Model.DamagePerSecondCollection,
-            LineSmoothness = .5,
-            GeometrySize = 0,
+            LineSmoothness = this.DataLoader.Model.HasCompanionDpsGraph ? 0 : .5,
+            GeometrySize = this.DataLoader.Model.HasCompanionDpsGraph ? 3 : 0,
             GeometryFill = new SolidColorPaint(new SKColor(this.DataLoader.Model.HexColorToDecimal(s.PlayerDPSGraphColor))),
             GeometryStroke = new SolidColorPaint(new SKColor(this.DataLoader.Model.HexColorToDecimal(s.PlayerDPSGraphColor))),
             Stroke = new SolidColorPaint(new SKColor(this.DataLoader.Model.HexColorToDecimal(s.PlayerDPSGraphColor))) { StrokeThickness = 2 },
@@ -902,7 +902,24 @@ The process may take some time, as the program attempts to download from GitHub 
         {
             // Rain's observed history includes Reflect and ordinary attacks.
             // Do not also insert the native counter for those same HP losses.
-            if (observedDamage.Value > 0) this.CreateDamageNumberLabel(observedDamage.Value);
+            if (observedDamage.Value > 0)
+                this.CreateDamageNumberLabel(observedDamage.Value, this.DataLoader.Model.ObservedLocalPlayerName, Color.FromRgb(0xF3, 0x8B, 0xA8));
+            foreach (var hit in this.DataLoader.Model.CollectObservedPartyDamage())
+            {
+                Color color = hit.Actor switch
+                {
+                    1 => Color.FromRgb(0xF9, 0xE2, 0xAF),
+                    2 => Color.FromRgb(0x89, 0xDC, 0xEB),
+                    _ => Color.FromRgb(0xCB, 0xA6, 0xF7),
+                };
+                this.CreateDamageNumberLabel(hit.Damage, hit.Name, color);
+            }
+            int unassigned = this.DataLoader.Model.CollectObservedUnassignedDamage();
+            if (unassigned > 0)
+                this.CreateDamageNumberLabel(unassigned, "Unassigned", Color.FromRgb(0xA6, 0xAD, 0xC8));
+            int effects = this.DataLoader.Model.CollectObservedTeamEffectDamage();
+            if (effects > 0)
+                this.CreateDamageNumberLabel(effects, "DoT", Color.FromRgb(0x89, 0xB4, 0xFA));
             return;
         }
 
@@ -982,7 +999,7 @@ The process may take some time, as the program attempts to download from GitHub 
     /// Creates the damage number label.
     /// </summary>
     /// <param name="damage">The damage.</param>
-    private void CreateDamageNumberLabel(int damage)
+    private void CreateDamageNumberLabel(int damage, string? playerName = null, Color? playerColor = null)
     {
         var s = (Settings)Application.Current.TryFindResource("Settings");
 
@@ -1049,6 +1066,8 @@ The process may take some time, as the program attempts to download from GitHub 
                 break;
         }
 
+        if (playerColor.HasValue) exclamations = string.Empty;
+
         if (!double.TryParse(this.DataLoader.Model.DefMult, NumberStyles.Any, CultureInfo.InvariantCulture, out var defenseMultiplier))
         {
             LoggerInstance.Warn("Could not parse monster defense multiplier: {0}", this.DataLoader.Model.DefMult);
@@ -1100,6 +1119,16 @@ The process may take some time, as the program attempts to download from GitHub 
             damageOutlinedTextBlock.Fill = new SolidColorBrush(Color.FromArgb(color.A, color.R, color.G, color.B));
         }
 
+        if (playerColor.HasValue)
+        {
+            damageOutlinedTextBlock.Fill = new SolidColorBrush(playerColor.Value);
+            damageOutlinedTextBlock.FontSize = 16;
+            damageOutlinedTextBlock.StrokeThickness = 2;
+            var name = new StringInfo(string.IsNullOrWhiteSpace(playerName) ? "?" : playerName.Trim());
+            string prefix = name.SubstringByTextElements(0, Math.Min(4, name.LengthInTextElements));
+            damageOutlinedTextBlock.Text = prefix + " " + damageOutlinedTextBlock.Text;
+        }
+
         damageOutlinedTextBlock.SetValue(Canvas.TopProperty, newPoint.Y);
         damageOutlinedTextBlock.SetValue(Canvas.LeftProperty, newPoint.X);
 
@@ -1115,6 +1144,7 @@ The process may take some time, as the program attempts to download from GitHub 
             Brush whiteBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0xCD, 0xD6, 0xF4));
             Brush redBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0xF3, 0x8B, 0xA8));
             var originalFillBrush = damageOutlinedTextBlock.Fill;
+            double peakFontScale = playerColor.HasValue ? 1.15 : 1.5;
 
             // TODO: Animation, inspired by rise
 
@@ -1125,7 +1155,7 @@ The process may take some time, as the program attempts to download from GitHub 
             var sizeIncreaseAnimation = new DoubleAnimation
             {
                 From = 0,
-                To = damageOutlinedTextBlock.FontSize * 1.5,
+                To = damageOutlinedTextBlock.FontSize * peakFontScale,
                 Duration = TimeSpan.FromSeconds(.3),
             };
             Storyboard.SetTarget(sizeIncreaseAnimation, damageOutlinedTextBlock);
@@ -1176,7 +1206,7 @@ The process may take some time, as the program attempts to download from GitHub 
             // Create a DoubleAnimation to animate the label's width
             var sizeDecreaseAnimation = new DoubleAnimation
             {
-                From = damageOutlinedTextBlock.FontSize * 1.5,
+                From = damageOutlinedTextBlock.FontSize * peakFontScale,
                 To = damageOutlinedTextBlock.FontSize,
                 Duration = TimeSpan.FromSeconds(.2),
             };

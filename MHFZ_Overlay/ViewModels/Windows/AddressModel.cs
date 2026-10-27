@@ -11120,7 +11120,12 @@ After all that you’ve unlocked magnet spike! You should get a material to make
 
     public virtual LiveChartsCore.Measure.LegendPosition CompanionDpsLegendPosition => LiveChartsCore.Measure.LegendPosition.Hidden;
 
-    public SolidColorPaint DpsLegendTextPaint { get; } = new (new SKColor(0xCD, 0xD6, 0xF4));
+    public SolidColorPaint DpsLegendTextPaint { get; } = new (new SKColor(0xCD, 0xD6, 0xF4))
+    {
+        // Skia's default Latin font has no Japanese glyphs. Ask the system for
+        // a Japanese-capable face so decoded party names remain readable.
+        SKTypeface = SKFontManager.Default.MatchCharacter(0x3072) ?? SKTypeface.Default,
+    };
 
     public virtual void InitializeCompanionDpsGraph() { }
 
@@ -11132,6 +11137,15 @@ After all that you’ve unlocked magnet spike! You should get a material to make
 
     /// <summary>Null keeps legacy counters; an observed value has already entered damage history.</summary>
     public virtual int? CollectObservedPlayerDamage() => null;
+
+    public virtual int CollectObservedUnassignedDamage() => 0;
+
+    public virtual int CollectObservedTeamEffectDamage() => 0;
+
+    public virtual string ObservedLocalPlayerName => "You";
+
+    public virtual IEnumerable<(int Actor, string Name, int Damage)> CollectObservedPartyDamage()
+        => Array.Empty<(int Actor, string Name, int Damage)>();
 
     public ObservableCollection<ObservablePoint> ActionsPerMinuteCollection { get; set; } = new ();
 
@@ -11219,11 +11233,14 @@ After all that you’ve unlocked magnet spike! You should get a material to make
 {
         new Axis
         {
-            NameTextSize = 12,
-            TextSize = 12,
-            NamePadding = new LiveChartsCore.Drawing.Padding(0),
-            NamePaint = new SolidColorPaint(new SKColor(StaticHexColorToDecimal("#a6adc8"))),
-            LabelsPaint = new SolidColorPaint(new SKColor(StaticHexColorToDecimal("#a6adc8"))),
+            NameTextSize = 14,
+            TextSize = 14,
+            MinLimit = 0,
+            NamePadding = new LiveChartsCore.Drawing.Padding(6),
+            NamePaint = new SolidColorPaint(new SKColor(0xF5, 0xE0, 0xDC)),
+            LabelsPaint = new SolidColorPaint(new SKColor(0xF5, 0xE0, 0xDC)),
+            SeparatorsPaint = new SolidColorPaint(new SKColor(0xCD, 0xD6, 0xF4, 0x55)) { StrokeThickness = 1 },
+            Labeler = value => value.ToString("0.#", CultureInfo.CurrentCulture),
             Name = "DPS",
         },
 };
@@ -11939,7 +11956,7 @@ After all that you’ve unlocked magnet spike! You should get a material to make
 
     public double TotalHitsTakenBlockedPerSecond { get; set; }
 
-    public double CalculateDPS()
+    public virtual double CalculateDPS()
     {
         // Check if the damageDealtDictionary is empty
         if (!this.DamageDealtDictionary.Any())
@@ -12452,7 +12469,7 @@ After all that you’ve unlocked magnet spike! You should get a material to make
         }
     }
 
-    public double GetCurrentQuestElapsedTimeInSeconds()
+    public virtual double GetCurrentQuestElapsedTimeInSeconds()
     {
         if (this.TimeDefInt() <= 0)
         {
@@ -12537,7 +12554,10 @@ After all that you’ve unlocked magnet spike! You should get a material to make
                 lock (this.DamagePerSecondSync)
                 {
                     // Any changes including adding, clearing, etc must be synced.
-                    this.DamagePerSecondCollection.Add(new ObservablePoint(this.GetCurrentQuestElapsedTimeInSeconds(), this.DPS));
+                    // Rain publishes every curve on the same recent-damage
+                    // window; keep the cumulative mean in statistics/history.
+                    if (!this.HasCompanionDpsGraph)
+                        this.DamagePerSecondCollection.Add(new ObservablePoint(this.GetCurrentQuestElapsedTimeInSeconds(), this.DPS));
                 }
             }
             catch (Exception ex)

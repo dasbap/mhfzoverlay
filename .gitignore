@@ -226,5 +226,7 @@ StyleCop.Cache
 .tools/
 artifacts/
 game-memory-report.json
+__pycache__/
+*.pyc
 bin
 obj

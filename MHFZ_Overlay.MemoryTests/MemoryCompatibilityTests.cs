@@ -9,6 +9,29 @@ using Xunit;
 
 public class MemoryCompatibilityTests
 {
+    [Theory]
+    [InlineData(0, "1DC6C276")]
+    [InlineData(1, "1DC6D2C6")]
+    [InlineData(2, "1DC6E316")]
+    [InlineData(3, "1DC6F366")]
+    public void PersonalStatsFollowTheLocalActorInsteadOfPartySlotZero(byte local, string expected)
+    {
+        byte[]? Read(long address, int count) => address == 0x1E7FFF3C
+            ? BitConverter.GetBytes((uint)0x22000000)
+            : address == 0x220023F8 ? new[] { local } : null;
+        var reader = new GameMemoryReader(new Mem(), new GameMemoryProfile(null, true, true, true, 0x10000000), Read);
+        Assert.Equal(expected, reader.ResolveForRead("mhfo-hd.dll+DC6C276"));
+        Assert.Equal(expected + ",10", reader.ResolveForRead("mhfo-hd.dll+DC6C276,10"));
+        Assert.Equal("1EBEE53C", reader.ResolveForRead("mhfo-hd.dll+EBEE53C"));
+    }
+
+    [Fact]
+    public void MissingLocalActorCannotShowSomeoneElsesSharpness()
+    {
+        var reader = new GameMemoryReader(new Mem(), new GameMemoryProfile(null, true, true, true, 0x10000000), (a, n) => null);
+        Assert.Equal("0", reader.ResolveForRead("mhfo-hd.dll+DC6C276"));
+    }
+
     [Fact]
     public void ConfirmedMaximumSurvivesDamageAndDeathButResetsForNextFloor()
     {

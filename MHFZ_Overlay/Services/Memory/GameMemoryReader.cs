@@ -38,6 +38,19 @@ public sealed class GameMemoryReader
             && address.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
         {
             int comma = address.IndexOf(',');
+            var firstOffset = address.Substring(rootPrefix.Length,
+                (comma < 0 ? address.Length : comma) - rootPrefix.Length);
+            if (long.TryParse(firstOffset, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var playerOffset)
+                && playerOffset >= 0xDC6B750 && playerOffset < 0xDC6B750 + 0x1050)
+            {
+                var context = this.read(p.EngineBaseAddress + 0xE7FFF3C, 4);
+                if (context == null || BitConverter.ToUInt32(context, 0) < 0x10000) return "0";
+                var local = this.read(BitConverter.ToUInt32(context, 0) + 0x23F8L, 1);
+                if (local == null || local[0] > 3) return "0";
+                return (p.EngineBaseAddress + playerOffset + local[0] * 0x1050L)
+                    .ToString("X", CultureInfo.InvariantCulture)
+                    + (comma < 0 ? string.Empty : address.Substring(comma));
+            }
             if (comma > 0 && long.TryParse(address.Substring(rootPrefix.Length, comma - rootPrefix.Length), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var root)
                 && root is 0xE37DD38 or 0xE37DF18)
             {
