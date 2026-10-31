@@ -15,16 +15,21 @@ identifie l'application ; il ne corrige pas cette incompatibilité.
 - Groupe et compagnons : identité d'emplacement, nom et résistances lorsqu'ils
   sont lisibles et cohérents. Dégâts attribués et DPS individuels affichés comme
   **estimations**, avec une catégorie non attribuée. Aucun partage proportionnel inventé.
-- Fenêtre WPF transparente, au premier plan, déplaçable par son en-tête et
-  redimensionnable. Menu : connexion manuelle, arrêt, opacité, groupe, dégâts,
-  fréquence de lecture et signalement manuel d'incompatibilité.
+- HUD WPF transparent avec cartes compactes inspirées de HunterPie : PV du
+  monstre, lignes colorées des joueurs et graphique DPS sur 60 secondes.
+  Courbe blanche pour le total observé, courbes colorées en pointillés pour
+  les attributions estimées. Aucun widget sans données fiables n'est affiché.
+- Menu dans une fenêtre séparée, fermé par défaut, avec palette Catppuccin et
+  onglets inspirés de l'ancien overlay : Général, Affichage, Compatibilité.
+  Fermer le menu laisse le HUD et la lecture actifs. Contrôles de connexion,
+  arrêt, opacité, groupe, dégâts, fréquence et signalement d'incompatibilité.
 - Paramètres isolés : `%LOCALAPPDATA%\RainOverlay\settings-v1.json`.
 - Mutex propre à RainOverlay. Les autres overlays ne sont ni bloqués ni fermés.
 
 ## Limites explicites
 
 Le premier PV lu n'est **jamais** utilisé comme maximum. Sans maximum validé,
-le pourcentage reste indisponible. Les statuts détaillés (poison, rage,
+le pourcentage et la barre proportionnelle sont masqués. Les statuts détaillés (poison, rage,
 paralysie, etc.) et la projection au-dessus du monstre ne sont pas implémentés :
 les dégâts sont visibles dans sa carte du panneau, pas à sa position en jeu.
 Les monstres utilisent leur identifiant numérique, sans base de noms embarquée.
@@ -58,6 +63,8 @@ Voir `scripts/Build.ps1`. Le script restaure, lance uniquement les tests simulé
 puis compile une application Windows x86 autonome. Il ne lance ni jeu ni overlay.
 Le SDK .NET 10 est fixé dans `global.json`. La copie locale utilisée ici est
 `.tools\sdk10\dotnet.exe`, à fournir au paramètre `-Dotnet` du script.
+La version d'interface **0.1.1** est compilée dans `artifacts\win-x86-ui` avec
+`-Output artifacts\win-x86-ui`. Le binaire précédent est conservé.
 Une application autonome WPF embarque le runtime, ce qui explique la taille du
 binaire malgré l'absence de dépendances tierces dans l'application.
 
@@ -65,3 +72,9 @@ Consulter [l'architecture](docs/architecture.fr.md) et le
 [rapport de vérification](docs/verification.fr.md). Les contrôles interactifs,
 l'affichage réel et la compatibilité permanente restent à valider **après une
 demande explicite de lancement**. Rien n'est publié et aucun commit n'est poussé.
+
+Références visuelles consultées : widgets officiels
+[Monstre](https://docs.hunterpie.com/posts/monster-widget/) et
+[DPS](https://docs.hunterpie.com/posts/damage-meter-widget/) de HunterPie ;
+`ConfigWindow.xaml` et `CatppuccinMocha.xaml` de l'ancien projet pour le menu.
+Aucun code, logo, icône ou autre asset HunterPie n'est embarqué.

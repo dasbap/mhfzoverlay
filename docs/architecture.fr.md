@@ -19,6 +19,19 @@ de ces fichiers n'a été effectué dans le dépôt source.
 suivi dégâts indépendant de WPF. `RainOverlay.App` : affichage et paramètres propres.
 Les tests ne recherchent ni ne lisent le processus du jeu.
 
+L'interface utilise deux fenêtres : `MainWindow` conserve le HUD et la session
+de lecture ; `ControlsWindow` contient seulement les contrôles, l'état de
+connexion et les informations de compatibilité. Fermer le menu le masque et
+n'interrompt pas la lecture. Fermer le HUD libère la session et ferme le menu.
+Les panneaux sans données sont repliés, sans texte de remplacement. En ville,
+seule la petite poignée d'accès au menu reste visible.
+
+`DpsHistory` conserve au plus 241 échantillons, un toutes les 250 ms sur 60 s.
+L'absence de données efface l'historique sans ajouter de zéros. `DpsChart` dessine
+les courbes en WPF : total observé blanc, joueurs estimés colorés en pointillés,
+avec interruption des courbes entre données absentes ou espacées de plus d'une
+seconde. La barre de PV proportionnelle nécessite un maximum validé.
+
 Différences avec les lecteurs repris : contrôle des tailles à chaque entrée,
 limite de taille des lectures à 1 Mio, noms indisponibles explicitement marqués,
 suppression de l'estimateur compagnon inutilisé et du maximum PV inféré,

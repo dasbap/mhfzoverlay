@@ -2,15 +2,16 @@
 
 ## Résultat
 
-- **79 tests réussis, 0 échec, 0 ignoré**, en Release, cible .NET 10.
+- **87 tests réussis, 0 échec, 0 ignoré**, en Release, cible .NET 10.
 - Application WPF Windows x86 autonome compilée avec SDK **10.0.403**,
   runtime embarqué **10.0.14**. Aucun runtime à installer pour l'exécutable.
 - Aucun avertissement de compilation ni erreur lors de la compilation finale.
 - Script de compilation complet exécuté : restauration, tests simulés,
-  compilation autonome et audit statique. Deux tests supplémentaires sur le
-  changement de groupe et la durée d'affichage des pertes ont ensuite réussi.
-- Binaire : `artifacts/win-x86/RainOverlay.exe`, **132 028 043 octets**.
-- SHA-256 : `F63033B5A217CB574981909C75791CD4EFF1B049758101067031CD9D47348A08`.
+  compilation autonome et audit statique. Version d'interface **0.1.1**.
+- Binaire : `artifacts/win-x86-ui/RainOverlay.exe`, **132 042 891 octets**.
+- SHA-256 : `9B6D047A901F266148CE0B72BC2BC788F4CADD18F32558DA91376FDCAD66460D`.
+- Le remplacement du binaire précédent a renvoyé un accès refusé. Le nouveau
+  livrable utilise donc un dossier distinct ; aucune application n'a été arrêtée.
 
 Le binaire embarque WPF et .NET : sa taille ne représente pas une mesure de sa
 consommation RAM ou CPU. Ces consommations n'ont pas été mesurées sans lancement.
@@ -29,6 +30,18 @@ maximum explicite, confirmation des PV, chargements, changements de zone pendant
 la lecture, rupture de ligne de base après indisponibilité et remplacement de
 membre du groupe sans transfert de totaux. Une baisse reste visible une seconde
 sans être comptée plusieurs fois.
+
+Huit tests du graphique couvrent l'effacement en l'absence de données, la
+distinction entre zéro observé et joueur inconnu, les séries individuelles
+estimées, la borne de 241 points sur 60 secondes, le filtrage des rafraîchissements
+de l'UI, les nouveaux combats, les horodatages inversés et les valeurs non finies.
+Le tracé WPF n'ajoute aucune dépendance tierce et ne lit pas la mémoire du jeu.
+
+L'organisation XAML a été examinée : contrôles dans `ControlsWindow`, cartes de
+PV et graphique dans `MainWindow`, widgets masqués sans données, menu fermé par
+défaut. Les références visuelles HunterPie ont été consultées et comparées au
+menu de l'ancien overlay. Cela ne constitue pas une validation visuelle de
+l'application en cours d'exécution.
 
 Le contrôle statique vérifie les droits `0x410`, le manifeste `asInvoker` dans
 les sources et dans le PE compilé, et l'absence des API d'écriture, d'injection,
@@ -57,5 +70,5 @@ automatiquement le motif de fermeture décidé par Rain.
 Fonctions encore absentes : maximum réel et pourcentage en lecture live,
 statuts détaillés du monstre, projection des dégâts au-dessus du monstre,
 attribution exhaustive des dégâts individuels et effets différés. Les champs
-correspondants restent explicitement indisponibles ou estimés. Toute validation
+correspondants sont masqués sans données ou marqués comme estimés. Toute validation
 interactive ou en jeu attend une demande explicite de l'utilisateur.
