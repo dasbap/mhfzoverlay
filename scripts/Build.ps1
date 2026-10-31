@@ -1,0 +1,25 @@
+param([string]$Dotnet = 'dotnet')
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+Set-Location -LiteralPath $root
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$env:DOTNET_NOLOGO = '1'
+$env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
+$env:DOTNET_CLI_HOME = Join-Path $root '.tools\cli'
+$env:NUGET_PACKAGES = Join-Path $root '.tools\packages'
+& $Dotnet restore tests/RainOverlay.Tests
+if ($LASTEXITCODE) { throw 'Test restore failed' }
+& $Dotnet test tests/RainOverlay.Tests -c Release --no-restore --logger 'trx;LogFileName=memory-tests.trx'
+if ($LASTEXITCODE) { throw 'Simulated tests failed' }
+& $Dotnet publish src/RainOverlay.App -c Release -o artifacts/win-x86
+if ($LASTEXITCODE) { throw 'Publish failed' }
+& (Join-Path $PSScriptRoot 'Audit.ps1') -Binary (Join-Path $root 'artifacts\win-x86\RainOverlay.exe')
+Copy-Item -LiteralPath (Join-Path $root 'README.md'),(Join-Path $root 'LICENSE.md') -Destination (Join-Path $root 'artifacts\win-x86')
+$dotnetRoot = Split-Path (Get-Command $Dotnet).Source -Parent
+if (Test-Path (Join-Path $dotnetRoot 'LICENSE.txt')) {
+    Copy-Item -LiteralPath (Join-Path $dotnetRoot 'LICENSE.txt') -Destination (Join-Path $root 'artifacts\win-x86\DOTNET-LICENSE.txt')
+}
+if (Test-Path (Join-Path $dotnetRoot 'ThirdPartyNotices.txt')) {
+    Copy-Item -LiteralPath (Join-Path $dotnetRoot 'ThirdPartyNotices.txt') -Destination (Join-Path $root 'artifacts\win-x86\DOTNET-ThirdPartyNotices.txt')
+}
+Write-Output 'Built and audited. Launching the overlay/game requires an explicit user request.'

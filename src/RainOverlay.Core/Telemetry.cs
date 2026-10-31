@@ -23,6 +23,8 @@ public sealed class Telemetry
     private readonly Func<Func<long, int, byte[]?>, long, bool> validate;
     private readonly ObservedHealthDamageTracker tracker = new();
     private readonly Dictionary<int, (long Entity, int Id, int Health, long Total)> previous = new();
+    private readonly Dictionary<int, (int Amount, long At)> lastLoss = new();
+    private string? rosterKey;
     private readonly StableHealthSample[] stable = Enumerable.Range(0, 4).Select(_ => new StableHealthSample()).ToArray();
     private (int Quest, int Area, int Road, int Floor)? context;
 
@@ -52,7 +54,7 @@ public sealed class Telemetry
     }
     private OverlaySnapshot Clear(string status)
     {
-        context = null; tracker.Reset(); previous.Clear();
+        context = null; rosterKey = null; tracker.Reset(); previous.Clear(); lastLoss.Clear();
         foreach (var health in stable) health.Reset();
         return OverlaySnapshot.Empty(status);
     }
@@ -66,6 +68,12 @@ public sealed class Telemetry
         context = before;
         long root = before.Value.Road > 0 ? 0xE37DF18 : 0xE37DD38;
         var members = Enumerable.Range(0, 4).Select(i => RainPartyReader.Read(read, engine, i)).ToArray();
+        string currentRoster = string.Join("|", members.Select(m => m == null ? "absent" : $"{m.NativeActor}:{m.Name}:{m.Human}"));
+        if (rosterKey != null && rosterKey != currentRoster)
+        {
+            Clear("Groupe modifié"); context = before;
+        }
+        rosterKey = currentRoster;
         var monsters = new List<MonsterReading>();
         for (int slot = 0; slot < 4; slot++)
         {
@@ -75,22 +83,25 @@ public sealed class Telemetry
             {
                 // A gap invalidates the baseline; never bridge unreadable frames.
                 if (previous.Remove(slot)) tracker.NewEncounter();
+                lastLoss.Remove(slot);
                 stable[slot].Reset();
                 continue;
             }
             bool same = previous.TryGetValue(slot, out var prev) && prev.Entity == sample.Entity && prev.Id == id;
-            if (!same) { stable[slot].Reset(); tracker.NewEncounter(); }
+            if (!same) { stable[slot].Reset(); lastLoss.Remove(slot); tracker.NewEncounter(); }
             var health = stable[slot];
             health.Observe(sample.Health, milliseconds);
             int? loss = same && health.HasConfirmedValue && prev.Health > health.Value ? prev.Health - health.Value : null;
             long total = (same ? prev.Total : 0) + (loss ?? 0);
+            if (loss.HasValue) lastLoss[slot] = (loss.Value, milliseconds);
+            int? visibleLoss = lastLoss.TryGetValue(slot, out var last) && milliseconds - last.At < 1000 ? last.Amount : null;
             // Keep native slots, no guessed local-player identity. Missing actor => unassigned.
             int? actor = sample.Actor is int a && members[a] != null ? a : null;
             tracker.Observe(sample.Entity, id, sample.Health, actor, sample.Counters, milliseconds,
                 requireContributionEvidence: true);
             previous[slot] = (sample.Entity, id, health.HasConfirmedValue ? health.Value : sample.Health, total);
             if (health.HasConfirmedValue)
-                monsters.Add(new(slot, id, sample.Entity, health.Value, null, total, loss));
+                monsters.Add(new(slot, id, sample.Entity, health.Value, null, total, visibleLoss));
         }
         if (Context() != before) return Clear("Transition détectée — données invalidées.");
         // No validated max HP/status/projection reader: never derive max from first observed HP.

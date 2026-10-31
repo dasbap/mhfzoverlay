@@ -1,9 +1,5 @@
 [
     {
-        "File":  "CompanionDamageTracker.cs",
-        "SourceSHA256":  "0964FBC967B62763B1F68B43677A3A2772B8CF28BF6E6406EA50E8D6A20E1564"
-    },
-    {
         "File":  "HgeHealthDecoder.cs",
         "SourceSHA256":  "89DEF3C5A761EB129A166C7E1A1909F377A034BF9AF666A3F21657B52EE647C4"
     },

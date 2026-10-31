@@ -46,6 +46,11 @@ public partial class MainWindow : Window
             }
         }
         catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            lock (session) session.Dispose();
+            if (!stop.IsCancellationRequested) Render(OverlaySnapshot.Empty("Lecture arrêtée après erreur : " + ex.Message));
+        }
     }
     private async void ConnectClicked(object sender, RoutedEventArgs e)
     {

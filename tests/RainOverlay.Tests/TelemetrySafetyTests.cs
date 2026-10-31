@@ -87,11 +87,37 @@ public class TelemetrySafetyTests
         Assert.Empty(snapshot.Monsters); Assert.Empty(snapshot.Party); Assert.Null(snapshot.ObservedLoss);
     }
 
+    [Fact]
+    public void ReplacementPartyMemberNeverInheritsEarlierSlotTotals()
+    {
+        var f = new Fixture { PartyName = "Alice" }; var t = f.Telemetry();
+        t.Poll(0); t.Poll(50); f.Health = 900; t.Poll(100);
+        Assert.Equal(100L, t.Poll(150).ObservedLoss);
+        f.PartyName = "Bob";
+        Assert.Empty(t.Poll(200).Monsters);
+        var next = t.Poll(250);
+        Assert.Equal("Bob", Assert.Single(next.Party).Name);
+        Assert.Equal(0L, next.ObservedLoss);
+        Assert.Null(Assert.Single(next.Party).AttributedLoss);
+    }
+
+    [Fact]
+    public void LatestObservedLossRemainsVisibleForOneSecondWithoutBeingRecounted()
+    {
+        var f = new Fixture(); var t = f.Telemetry(); t.Poll(0); t.Poll(50);
+        f.Health = 900; t.Poll(100); t.Poll(150);
+        var m = Assert.Single(t.Poll(200).Monsters);
+        Assert.Equal(100, m.LastLoss); Assert.Equal(100, m.ObservedLoss);
+        m = Assert.Single(t.Poll(1200).Monsters);
+        Assert.Null(m.LastLoss); Assert.Equal(100, m.ObservedLoss);
+    }
+
     private sealed class Fixture
     {
         public const long Engine = 0x10000000, Entity = 0x30000000;
         public int Health = 1000; public ushort Quest = 1, Area = 1;
         public bool Valid = true, Available = true;
+        public string? PartyName;
         public Telemetry Telemetry() => new(Read, Engine, (_, _) => Valid);
         public byte[]? Read(long a, int n)
         {
@@ -99,6 +125,16 @@ public class TelemetrySafetyTests
             if (a == Engine + 0xDC6BF48) return BitConverter.GetBytes(Area);
             if (a == Engine + 0xDCD4490) return new byte[1];
             if (!Available) return null;
+            if (PartyName != null)
+            {
+                long player = Engine + 0xDC6B750;
+                if (a == player && n == 0x12) { var h = new byte[n]; h[0] = 1; return h; }
+                if (a == player + 0xB7C)
+                {
+                    var name = new byte[32]; System.Text.Encoding.UTF8.GetBytes(PartyName).CopyTo(name, 0); return name;
+                }
+                if (a == Engine + 0xE6CCC20 || a == player + 0xD05 || a == player + 0x411) return new byte[1];
+            }
             if (a == Engine + 0xE37DD38) return BitConverter.GetBytes((uint)Entity);
             if (a == Entity && n is 2 or 0x12)
             {

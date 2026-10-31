@@ -21,7 +21,8 @@ Les tests ne recherchent ni ne lisent le processus du jeu.
 
 Différences avec les lecteurs repris : contrôle des tailles à chaque entrée,
 limite de taille des lectures à 1 Mio, noms indisponibles explicitement marqués,
-suppression de l'estimateur compagnon inutilisé. Les chaînes actives ne passent
+suppression de l'estimateur compagnon inutilisé et du maximum PV inféré,
+invalidation de l'échantillon stable lorsqu'il est indisponible. Les chaînes actives ne passent
 jamais par une bibliothèque offrant l'écriture en mémoire.
 
 Le moteur est reconnu par métadonnées PE et sept empreintes SHA-256. La variante
