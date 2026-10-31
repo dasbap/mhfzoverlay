@@ -1,0 +1,72 @@
+<Window x:Class="RainOverlay.App.ControlsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="RainOverlay — Configuration" Width="720" Height="530"
+ MinWidth="620" MinHeight="460" ResizeMode="CanResize" ShowInTaskbar="False" Topmost="True"
+ Background="#1E1E2E" Foreground="#CDD6F4" WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="13">
+ <Window.Resources>
+  <Style TargetType="TabItem">
+   <Setter Property="Foreground" Value="#BAC2DE"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
+    <Border x:Name="Tab" Background="#181825" BorderBrush="#45475A" BorderThickness="1,1,1,0" CornerRadius="5,5,0,0" Padding="18,11" Margin="0,0,5,0">
+     <ContentPresenter ContentSource="Header"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tab" Property="Background" Value="#313244"/><Setter TargetName="Tab" Property="BorderBrush" Value="#B4BEFE"/><Setter Property="Foreground" Value="#F5E0DC"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="CheckBox"><Setter Property="Foreground" Value="#CDD6F4"/><Setter Property="Margin" Value="0,12"/></Style>
+  <Style x:Key="Section" TargetType="Border"><Setter Property="Background" Value="#181825"/><Setter Property="BorderBrush" Value="#313244"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="6"/><Setter Property="Padding" Value="18"/><Setter Property="Margin" Value="0,0,0,12"/></Style>
+ </Window.Resources>
+ <DockPanel Margin="20">
+  <StackPanel DockPanel.Dock="Top" Margin="0,0,0,18">
+   <TextBlock Text="RainOverlay" FontSize="25" FontWeight="SemiBold" Foreground="#F5E0DC"/>
+   <TextBlock Text="Configuration" Foreground="#B4BEFE" Margin="0,3,0,0"/>
+  </StackPanel>
+  <TextBlock DockPanel.Dock="Bottom" Text="Le menu contrôle l'overlay. Le fermer laisse les widgets actifs." Foreground="#A6ADC8" FontSize="11" Margin="0,14,0,0"/>
+  <TabControl Background="Transparent" BorderThickness="0" Padding="0,18,0,0">
+   <TabItem Header="Général">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+     <Border Style="{StaticResource Section}"><StackPanel>
+      <TextBlock Text="Connexion" FontSize="17" FontWeight="SemiBold" Foreground="#F5E0DC"/>
+      <TextBlock x:Name="StatusText" Text="Lecture arrêtée. Aucune connexion automatique." TextWrapping="Wrap" Foreground="#89DCEB" Margin="0,10"/>
+      <WrapPanel>
+       <Button x:Name="ConnectButton" Content="Connecter au jeu" Background="#A6E3A1" Foreground="#11111B"/>
+       <Button x:Name="StopButton" Content="Arrêter la lecture"/>
+      </WrapPanel>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Section}"><StackPanel>
+      <TextBlock Text="Fréquence de lecture" FontSize="16" FontWeight="SemiBold"/>
+      <ComboBox x:Name="IntervalBox" Margin="0,12,0,0" Padding="8" Foreground="#11111B">
+       <ComboBoxItem Content="50 ms (jusqu'à 20 échantillons/s)"/>
+       <ComboBoxItem Content="100 ms (jusqu'à 10 échantillons/s)"/>
+      </ComboBox>
+     </StackPanel></Border>
+    </StackPanel></ScrollViewer>
+   </TabItem>
+   <TabItem Header="Affichage">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+     <Border Style="{StaticResource Section}"><StackPanel>
+      <TextBlock Text="Widgets" FontSize="17" FontWeight="SemiBold" Foreground="#F5E0DC"/>
+      <CheckBox x:Name="PartyCheck" Content="Afficher le groupe et les compagnons"/>
+      <CheckBox x:Name="DamageCheck" Content="Afficher les dégâts et le graphique DPS"/>
+      <TextBlock Text="Les PV restent dans l'overlay. Les valeurs sans données fiables sont masquées, y compris en ville." TextWrapping="Wrap" Foreground="#A6ADC8" Margin="0,8,0,0"/>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Section}"><StackPanel>
+      <TextBlock Text="Opacité de l'overlay" FontSize="16" FontWeight="SemiBold"/>
+      <Slider x:Name="OpacitySlider" Minimum="0.3" Maximum="1" Margin="0,14,0,0"/>
+     </StackPanel></Border>
+    </StackPanel></ScrollViewer>
+   </TabItem>
+   <TabItem Header="Compatibilité">
+    <StackPanel>
+     <Border Style="{StaticResource Section}"><StackPanel>
+      <TextBlock Text="Monster Hunter Frontier Rain" FontSize="17" FontWeight="SemiBold"/>
+      <TextBlock Text="Compatibilité permanente non validée. Les refus 048-119 et 012-22 ont déjà été signalés avec l'ancien overlay." Foreground="#F9E2AF" TextWrapping="Wrap" Margin="0,12"/>
+      <TextBlock Text="Lecture seule, sans élévation. Aucun masquage ni contournement de protection." TextWrapping="Wrap" Foreground="#A6ADC8" Margin="0,0,0,12"/>
+      <Button x:Name="IncompatibilityButton" Content="Signaler une incompatibilité et arrêter" HorizontalAlignment="Left"/>
+     </StackPanel></Border>
+    </StackPanel>
+   </TabItem>
+  </TabControl>
+ </DockPanel>
+</Window>

@@ -8,6 +8,14 @@ using RainOverlay.Core;
 namespace RainOverlay.App;
 public partial class MainWindow : Window
 {
+    private readonly ControlsWindow controls = new();
+    private readonly DpsHistory history = new();
+    private Button ConnectButton => controls.ConnectButton;
+    private CheckBox PartyCheck => controls.PartyCheck;
+    private CheckBox DamageCheck => controls.DamageCheck;
+    private Slider OpacitySlider => controls.OpacitySlider;
+    private ComboBox IntervalBox => controls.IntervalBox;
+    private TextBlock StatusText => controls.StatusText;
     private readonly GameSession session = new();
     private readonly CancellationTokenSource stop = new();
     private Settings settings = Settings.Load();
@@ -17,6 +25,14 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        controls.Owner = this;
+        controls.ConnectButton.Click += ConnectClicked;
+        controls.StopButton.Click += StopClicked;
+        controls.IncompatibilityButton.Click += IncompatibilityClicked;
+        controls.PartyCheck.Click += OptionsChanged;
+        controls.DamageCheck.Click += OptionsChanged;
+        controls.OpacitySlider.ValueChanged += OpacityChanged;
+        controls.IntervalBox.SelectionChanged += IntervalChanged;
         Left = Math.Clamp(settings.Left, SystemParameters.VirtualScreenLeft,
             Math.Max(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenWidth - Width));
         Top = Math.Clamp(settings.Top, SystemParameters.VirtualScreenTop,
@@ -26,7 +42,7 @@ public partial class MainWindow : Window
         IntervalBox.SelectedIndex = settings.Interval >= 100 ? 1 : 0;
         ready = true;
         Render(snapshot);
-        Closed += (_, _) => { generation++; stop.Cancel(); lock (session) session.Dispose(); Save(); };
+        Closed += (_, _) => { generation++; stop.Cancel(); lock (session) session.Dispose(); Save(); controls.Shutdown(); };
         _ = SampleLoop();
     }
     private async Task SampleLoop()
@@ -92,38 +108,83 @@ public partial class MainWindow : Window
     private void Render(OverlaySnapshot next)
     {
         snapshot = next; StatusText.Text = next.Status;
+        history.Observe(next, Environment.TickCount64);
         MonsterPanel.Children.Clear();
-        if (next.Monsters.Length == 0) MonsterPanel.Children.Add(Label("Monstre — PV indisponibles"));
+        MonsterPanel.Visibility = next.Monsters.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         foreach (var m in next.Monsters)
         {
-            string percent = m.Percent.HasValue ? $" · {m.Percent:0.0} %" : " · maximum inconnu";
             var panel = new StackPanel();
-            panel.Children.Add(Label($"Monstre #{m.Id} · emplacement {m.Slot + 1}", 16));
-            panel.Children.Add(Label($"{m.Health:N0} PV{percent}", 22));
-            panel.Children.Add(Label("Statut : indisponible"));
+            var header = new DockPanel();
+            var slot = Label($"#{m.Slot + 1:00}", 11); slot.Foreground = Brushes.Gray;
+            DockPanel.SetDock(slot, Dock.Right); header.Children.Add(slot);
+            var name = Label($"MONSTRE {m.Id}", 13); name.FontWeight = FontWeights.SemiBold;
+            header.Children.Add(name); panel.Children.Add(header);
+            var hp = Label($"{m.Health:N0} PV" + (m.Maximum.HasValue ? $" / {m.Maximum:N0}" : ""), 27);
+            hp.FontWeight = FontWeights.Bold; hp.Foreground = Brushes.White; panel.Children.Add(hp);
+            if (m.Percent is double percent)
+            {
+                panel.Children.Add(Meter(percent / 100, new SolidColorBrush(Color.FromRgb(230, 66, 66))));
+                var value = Label($"{percent:0.0} %", 11); value.HorizontalAlignment = HorizontalAlignment.Right;
+                panel.Children.Add(value);
+            }
             if (settings.ShowDamage)
-                panel.Children.Add(Label($"Perte observée : {m.ObservedLoss:N0} PV" +
-                    (m.LastLoss.HasValue ? $" · −{m.LastLoss:N0} PV" : "")));
-            MonsterPanel.Children.Add(new Border { Child = panel, BorderBrush = Brushes.SlateGray,
-                BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 8, 0, 8) });
+            {
+                var loss = Label($"Perte observée  {m.ObservedLoss:N0} PV" +
+                    (m.LastLoss.HasValue ? $"     −{m.LastLoss:N0}" : ""), 11);
+                loss.Foreground = new SolidColorBrush(Color.FromRgb(238, 167, 167)); panel.Children.Add(loss);
+            }
+            MonsterPanel.Children.Add(Card(panel, new SolidColorBrush(Color.FromRgb(230, 66, 66))));
         }
-        DamageText.Visibility = settings.ShowDamage ? Visibility.Visible : Visibility.Collapsed;
+        DamageText.Visibility = settings.ShowDamage && next.ObservedLoss.HasValue ? Visibility.Visible : Visibility.Collapsed;
         DamageText.Text = next.ObservedLoss.HasValue
-            ? $"Total observé : {next.ObservedLoss:N0} PV · DPS observé (5 s) : {next.ObservedDps:0.0} PV/s\n" +
-              $"Non attribué / collectif : {next.Unassigned:N0} PV · depuis la connexion, historique partiel."
-            : "Dégâts / DPS : indisponibles";
-        PartyPanel.Children.Clear(); PartyPanel.Visibility = settings.ShowParty ? Visibility.Visible : Visibility.Collapsed;
-        PartyPanel.Children.Add(Label("GROUPE / COMPAGNONS", 14));
+            ? $"{next.ObservedLoss:N0} PV observés" +
+              (next.ObservedDps.HasValue ? $"     {next.ObservedDps:0.0} DPS" : "") +
+              (next.Unassigned.HasValue ? $"\nNon attribué / collectif  {next.Unassigned:N0} PV" : "")
+            : "";
+        GraphPanel.Visibility = settings.ShowDamage && history.Points.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DamageChart.Update(history.Points);
+        GraphLegend.Inlines.Clear();
+        GraphLegend.Inlines.Add(new System.Windows.Documents.Run("Total observé (blanc)") { Foreground = Brushes.White });
+        foreach (var p in next.Party.Where(p => p.Slot is >= 0 and < 4 && p.EstimatedDps.HasValue))
+            GraphLegend.Inlines.Add(new System.Windows.Documents.Run($"  · {PartyName(p)} ≈") { Foreground = DpsChart.Colors[p.Slot] });
+        PartyPanel.Children.Clear(); PartyPanel.Visibility = settings.ShowParty && next.Party.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         foreach (var p in next.Party)
         {
-            string damage = settings.ShowDamage ? (p.AttributedLoss.HasValue
-                ? $"\nAttribution estimée : {p.AttributedLoss:N0} PV · DPS ≈ {p.EstimatedDps:0.0}"
-                : "\nDégâts / DPS individuels : indisponibles") : "";
-            string resistance = p.Resistances == null ? "Résistances : indisponibles"
-                : "Résistances feu/eau/foudre/glace/dragon : " + string.Join(" / ", p.Resistances.Select(x => x.ToString("0.#")));
-            PartyPanel.Children.Add(Label($"{p.Slot + 1}. {p.Name} · {(p.Human ? "joueur" : "compagnon")}\n{resistance}{damage}"));
+            var color = DpsChart.Colors[p.Slot];
+            var panel = new StackPanel();
+            var row = new DockPanel();
+            if (settings.ShowDamage && p.EstimatedDps.HasValue)
+            {
+                var rate = Label($"DPS ≈ {p.EstimatedDps:0.0}", 15); rate.FontWeight = FontWeights.SemiBold;
+                rate.Foreground = color; DockPanel.SetDock(rate, Dock.Right); row.Children.Add(rate);
+            }
+            row.Children.Add(Label(PartyName(p), 15)); panel.Children.Add(row);
+            var subtitle = Label($"{(p.Human ? "Joueur" : "Compagnon")} · emplacement {p.Slot + 1}" +
+                (settings.ShowDamage && p.AttributedLoss.HasValue ? $"     ≈ {p.AttributedLoss:N0} PV attribués" : ""), 11);
+            subtitle.Foreground = new SolidColorBrush(Color.FromRgb(166, 173, 186)); panel.Children.Add(subtitle);
+            if (settings.ShowDamage && p.AttributedLoss is long damage && next.ObservedLoss is > 0 && damage <= next.ObservedLoss)
+                panel.Children.Add(Meter((double)damage / next.ObservedLoss.Value, color));
+            if (p.Resistances != null)
+                panel.Children.Add(Label("Feu / eau / foudre / glace / dragon  " + string.Join(" / ", p.Resistances.Select(x => x.ToString("0.#"))), 10));
+            PartyPanel.Children.Add(Card(panel, color));
         }
-        if (next.Party.Length == 0) PartyPanel.Children.Add(Label("Membres indisponibles"));
+    }
+    private static string PartyName(PartyReading party) => party.Name.EndsWith("(nom indisponible)", StringComparison.Ordinal)
+        ? $"Emplacement {party.Slot + 1}" : party.Name;
+    private static Border Card(UIElement content, Brush accent) => new()
+    {
+        Background = new SolidColorBrush(Color.FromArgb(217, 28, 32, 35)), BorderBrush = accent,
+        BorderThickness = new Thickness(3, 0, 0, 0), CornerRadius = new CornerRadius(3),
+        Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 0, 7), Child = content
+    };
+    private static Border Meter(double ratio, Brush brush)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ratio, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - ratio, GridUnitType.Star) });
+        grid.Children.Add(new Border { Background = brush });
+        return new Border { Height = 4, Background = new SolidColorBrush(Color.FromRgb(55, 60, 65)),
+            Margin = new Thickness(0, 5, 0, 2), Child = grid };
     }
     private static TextBlock Label(string text, double size = 12) => new()
     { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 3) };
@@ -133,7 +194,11 @@ public partial class MainWindow : Window
         if (e.LeftButton == MouseButtonState.Pressed) DragMove();
     }
     private void CloseClicked(object sender, RoutedEventArgs e) => Close();
-    private void MenuClicked(object sender, RoutedEventArgs e) => MenuPanel.IsExpanded = !MenuPanel.IsExpanded;
+    private void MenuClicked(object sender, RoutedEventArgs e)
+    {
+        if (controls.IsVisible) controls.Hide();
+        else { controls.Show(); controls.Activate(); }
+    }
     private void OptionsChanged(object sender, RoutedEventArgs e)
     {
         if (!ready) return;

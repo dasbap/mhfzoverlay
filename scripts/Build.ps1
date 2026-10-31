@@ -1,4 +1,4 @@
-param([string]$Dotnet = 'dotnet')
+param([string]$Dotnet = 'dotnet', [string]$Output = 'artifacts/win-x86')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location -LiteralPath $root
@@ -11,15 +11,16 @@ $env:NUGET_PACKAGES = Join-Path $root '.tools\packages'
 if ($LASTEXITCODE) { throw 'Test restore failed' }
 & $Dotnet test tests/RainOverlay.Tests -c Release --no-restore --logger 'trx;LogFileName=memory-tests.trx'
 if ($LASTEXITCODE) { throw 'Simulated tests failed' }
-& $Dotnet publish src/RainOverlay.App -c Release -o artifacts/win-x86
+& $Dotnet publish src/RainOverlay.App -c Release -o $Output
 if ($LASTEXITCODE) { throw 'Publish failed' }
-& (Join-Path $PSScriptRoot 'Audit.ps1') -Binary (Join-Path $root 'artifacts\win-x86\RainOverlay.exe')
-Copy-Item -LiteralPath (Join-Path $root 'README.md'),(Join-Path $root 'LICENSE.md') -Destination (Join-Path $root 'artifacts\win-x86')
+$outputPath = [IO.Path]::GetFullPath((Join-Path $root $Output))
+& (Join-Path $PSScriptRoot 'Audit.ps1') -Binary (Join-Path $outputPath 'RainOverlay.exe')
+Copy-Item -LiteralPath (Join-Path $root 'README.md'),(Join-Path $root 'LICENSE.md') -Destination $outputPath
 $dotnetRoot = Split-Path (Get-Command $Dotnet).Source -Parent
 if (Test-Path (Join-Path $dotnetRoot 'LICENSE.txt')) {
-    Copy-Item -LiteralPath (Join-Path $dotnetRoot 'LICENSE.txt') -Destination (Join-Path $root 'artifacts\win-x86\DOTNET-LICENSE.txt')
+    Copy-Item -LiteralPath (Join-Path $dotnetRoot 'LICENSE.txt') -Destination (Join-Path $outputPath 'DOTNET-LICENSE.txt')
 }
 if (Test-Path (Join-Path $dotnetRoot 'ThirdPartyNotices.txt')) {
-    Copy-Item -LiteralPath (Join-Path $dotnetRoot 'ThirdPartyNotices.txt') -Destination (Join-Path $root 'artifacts\win-x86\DOTNET-ThirdPartyNotices.txt')
+    Copy-Item -LiteralPath (Join-Path $dotnetRoot 'ThirdPartyNotices.txt') -Destination (Join-Path $outputPath 'DOTNET-ThirdPartyNotices.txt')
 }
 Write-Output 'Built and audited. Launching the overlay/game requires an explicit user request.'
