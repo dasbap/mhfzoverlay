@@ -1,0 +1,120 @@
+using MHFZ_Overlay.Services.Memory;
+using RainOverlay.Core;
+using Xunit;
+
+namespace RainOverlay.Tests;
+public class TelemetrySafetyTests
+{
+    [Theory]
+    [InlineData(0, 4)] [InlineData(0xFFFF, 4)] [InlineData(long.MaxValue, 4)]
+    [InlineData(0xFFFFFFFF, 2)] [InlineData(0x10000, 0)] [InlineData(0x10000, -1)]
+    [InlineData(0x10000, 1048577)]
+    public void InvalidRangesDoNotReachMemory(long address, int size)
+        => Assert.Null(MemoryReadGuard.Read((_, _) => throw new Exception("Read forbidden"), address, size));
+
+    [Fact]
+    public void PartialAndClosedMemoryIsUnavailable()
+    {
+        Assert.Null(MemoryReadGuard.Read((_, _) => new byte[3], 0x10000, 4));
+        Assert.Null(MemoryReadGuard.Read((_, _) => throw new ObjectDisposedException("fake"), 0x10000, 4));
+        Assert.Null(RainHealthDamageReader.Read((_, _) => new byte[1], 0x10000000, 0xE37DD38, 0));
+        Assert.Null(RainPartyReader.Read((_, _) => new byte[1], 0x10000000, 0));
+        Assert.Equal(0, RainLoadedMonsterReader.ReadId((_, _) => new byte[1], 0x10000000, 0xE37DD38, 0));
+    }
+
+    [Fact]
+    public void UnknownSignatureBlocksAllGameplayReads()
+    {
+        var reads = new List<long>();
+        var telemetry = new Telemetry((a, _) => { reads.Add(a); return null; }, Fixture.Engine);
+        var snapshot = telemetry.Poll(0);
+        Assert.Empty(snapshot.Monsters); Assert.Null(snapshot.ObservedLoss);
+        Assert.Equal(new[] { Fixture.Engine }, reads);
+    }
+
+    [Fact]
+    public void HpIsConfirmedButNeverTreatedAsMaximum()
+    {
+        var f = new Fixture();
+        var t = f.Telemetry();
+        Assert.Empty(t.Poll(0).Monsters);
+        var m = Assert.Single(t.Poll(50).Monsters);
+        Assert.Equal(1000, m.Health); Assert.Null(m.Maximum); Assert.Null(m.Percent);
+        f.Health = 900; t.Poll(100);
+        m = Assert.Single(t.Poll(150).Monsters);
+        Assert.Equal(100, m.ObservedLoss);
+        Assert.Equal(100, m.LastLoss);
+    }
+
+    [Fact]
+    public void LoadingAndSignatureChangesRemovePreviouslyDisplayedValues()
+    {
+        var f = new Fixture(); var t = f.Telemetry(); t.Poll(0); t.Poll(50);
+        f.Quest = 0;
+        var empty = t.Poll(100);
+        Assert.Empty(empty.Monsters); Assert.Null(empty.ObservedDps);
+        f.Quest = 1; f.Health = 800; t.Poll(150);
+        Assert.Equal(0, Assert.Single(t.Poll(200).Monsters).ObservedLoss);
+        f.Valid = false;
+        Assert.Empty(t.Poll(250).Monsters);
+    }
+
+    [Fact]
+    public void UnreadableEntityAndZoneChangeNeverBridgeHpLoss()
+    {
+        var f = new Fixture(); var t = f.Telemetry(); t.Poll(0); t.Poll(50);
+        f.Available = false; Assert.Empty(t.Poll(100).Monsters);
+        f.Available = true; f.Health = 500; t.Poll(150);
+        var s = t.Poll(200);
+        Assert.Equal(0, Assert.Single(s.Monsters).ObservedLoss);
+        Assert.Equal(0L, s.ObservedLoss);
+        f.Area = 2; f.Health = 300; t.Poll(250);
+        Assert.Equal(0, Assert.Single(t.Poll(300).Monsters).ObservedLoss);
+    }
+
+    [Fact]
+    public void ContextChangingDuringReadDiscardsWholeSnapshot()
+    {
+        var f = new Fixture(); bool change = false;
+        var t = new Telemetry((a, n) =>
+        {
+            var bytes = f.Read(a, n);
+            if (change && a == Fixture.Entity + 0x84C) f.Area++;
+            return bytes;
+        }, Fixture.Engine, (_, _) => true);
+        t.Poll(0); t.Poll(50); change = true;
+        var snapshot = t.Poll(100);
+        Assert.Empty(snapshot.Monsters); Assert.Empty(snapshot.Party); Assert.Null(snapshot.ObservedLoss);
+    }
+
+    private sealed class Fixture
+    {
+        public const long Engine = 0x10000000, Entity = 0x30000000;
+        public int Health = 1000; public ushort Quest = 1, Area = 1;
+        public bool Valid = true, Available = true;
+        public Telemetry Telemetry() => new(Read, Engine, (_, _) => Valid);
+        public byte[]? Read(long a, int n)
+        {
+            if (a == Engine + 0xEBEE53C) return BitConverter.GetBytes(Quest);
+            if (a == Engine + 0xDC6BF48) return BitConverter.GetBytes(Area);
+            if (a == Engine + 0xDCD4490) return new byte[1];
+            if (!Available) return null;
+            if (a == Engine + 0xE37DD38) return BitConverter.GetBytes((uint)Entity);
+            if (a == Entity && n is 2 or 0x12)
+            {
+                var header = new byte[n]; header[0] = 1;
+                if (n == 0x12) { header[3] = 94; header[0x10] = 1; }
+                return header;
+            }
+            if (a == Entity + 12 || a == Engine + 0xEDB768E || a == Engine + 0x1A422C4) return new byte[2];
+            if (a == Entity + 0x624)
+            {
+                ushort value = (ushort)(Health ^ 0xFFFF ^ ((Engine + 0x2D5EC0) & 0xFFFF));
+                return BitConverter.GetBytes((ushort)((value << 5) | (value >> 11)));
+            }
+            if (a == Entity + 0x84C) return new byte[0x80];
+            if (a == Entity + 0x8C8) return new byte[4];
+            return null;
+        }
+    }
+}

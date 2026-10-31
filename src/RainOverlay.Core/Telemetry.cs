@@ -74,11 +74,12 @@ public sealed class Telemetry
             if (sample == null || RainLoadedMonsterReader.ReadId(read, engine, root, slot) != id)
             {
                 // A gap invalidates the baseline; never bridge unreadable frames.
-                previous.Remove(slot); stable[slot].Reset();
+                if (previous.Remove(slot)) tracker.NewEncounter();
+                stable[slot].Reset();
                 continue;
             }
             bool same = previous.TryGetValue(slot, out var prev) && prev.Entity == sample.Entity && prev.Id == id;
-            if (!same) stable[slot].Reset();
+            if (!same) { stable[slot].Reset(); tracker.NewEncounter(); }
             var health = stable[slot];
             health.Observe(sample.Health, milliseconds);
             int? loss = same && health.HasConfirmedValue && prev.Health > health.Value ? prev.Health - health.Value : null;

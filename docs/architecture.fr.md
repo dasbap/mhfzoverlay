@@ -10,9 +10,19 @@ uniquement les lecteurs Rain HGE, leurs signatures et le suivi prudent des perte
 de PV. Les fichiers dérivés gardent leur namespace pour faciliter la comparaison.
 La licence MIT initiale est conservée à la racine.
 
+Révision source : `9aa628338af069b10aa4516e9db544b5499a72a7`, avec des
+modifications locales déjà présentes (dont le relais Rain). Les empreintes
+`source-hashes.json` identifient les fichiers réellement lus. Aucun changement
+de ces fichiers n'a été effectué dans le dépôt source.
+
 `RainOverlay.Core` : validation moteur, lecture seule, instantanés immuables,
 suivi dégâts indépendant de WPF. `RainOverlay.App` : affichage et paramètres propres.
 Les tests ne recherchent ni ne lisent le processus du jeu.
+
+Différences avec les lecteurs repris : contrôle des tailles à chaque entrée,
+limite de taille des lectures à 1 Mio, noms indisponibles explicitement marqués,
+suppression de l'estimateur compagnon inutilisé. Les chaînes actives ne passent
+jamais par une bibliothèque offrant l'écriture en mémoire.
 
 Le moteur est reconnu par métadonnées PE et sept empreintes SHA-256. La variante
 Rain du 31 octobre 2026 exige aussi l'empreinte de son relais connu. Il s'agit

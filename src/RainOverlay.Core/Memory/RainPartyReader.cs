@@ -48,7 +48,8 @@ public static class RainPartyReader
         if (headerAfter == null || !header.SequenceEqual(headerAfter)) return null;
         // A display-name decoding failure must not hide a validated combat actor
         // or cause the sampler to discard that actor's damage attribution.
-        return new Member(actor, name ?? $"Player {actor + 1}", human, resistance);
+        return new Member(actor, name ?? $"Emplacement {actor + 1} (nom indisponible)", human, resistance);
     }
 }
+
 

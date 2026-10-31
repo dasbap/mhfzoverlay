@@ -28,7 +28,7 @@ public class JapanesePartyNameTests
     {
         var member = ReadMember(new[] { value });
         Assert.NotNull(member);
-        Assert.Equal("Player 2", member!.Name);
+        Assert.Equal("Emplacement 2 (nom indisponible)", member!.Name);
         Assert.True(member.Human);
     }
 
@@ -58,3 +58,4 @@ public class JapanesePartyNameTests
         return RainPartyReader.Read(Read, engine, 1);
     }
 }
+

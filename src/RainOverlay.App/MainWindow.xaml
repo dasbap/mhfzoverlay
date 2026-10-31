@@ -1,0 +1,47 @@
+<Window x:Class="RainOverlay.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="RainOverlay" Width="490" Height="660"
+ MinWidth="390" MinHeight="300" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+ Topmost="True" ResizeMode="CanResizeWithGrip">
+ <Border Background="#EE171C24" BorderBrush="#54606C" BorderThickness="1" CornerRadius="12" Padding="14">
+  <DockPanel>
+   <StackPanel DockPanel.Dock="Top">
+    <DockPanel MouseLeftButtonDown="DragHeader" Background="Transparent" Cursor="SizeAll">
+     <Button DockPanel.Dock="Right" Content="✕" Click="CloseClicked" ToolTip="Fermer"/>
+     <Button DockPanel.Dock="Right" Content="Menu" Click="MenuClicked"/>
+     <TextBlock Text="RAIN / OVERLAY" FontWeight="Bold" FontSize="18" VerticalAlignment="Center"/>
+    </DockPanel>
+    <TextBlock Text="Compatibilité Rain non validée · 048-119 / 012-22 déjà signalés" Foreground="#FFD080" TextWrapping="Wrap" Margin="0,8"/>
+    <Expander x:Name="MenuPanel" Header="Configuration" IsExpanded="True" Foreground="White">
+     <StackPanel Margin="0,8">
+      <TextBlock Text="Lecture seule, sans élévation. Connexion manuelle."/>
+      <WrapPanel><Button x:Name="ConnectButton" Content="Connecter au jeu" Click="ConnectClicked"/>
+       <Button Content="Arrêter la lecture" Click="StopClicked"/>
+       <Button Content="Signaler une incompatibilité" Click="IncompatibilityClicked"/>
+      </WrapPanel>
+      <WrapPanel>
+       <CheckBox x:Name="PartyCheck" Content="Groupe" Foreground="White" Margin="4" Click="OptionsChanged"/>
+       <CheckBox x:Name="DamageCheck" Content="Dégâts / DPS" Foreground="White" Margin="4" Click="OptionsChanged"/>
+      </WrapPanel>
+      <TextBlock Text="Opacité"/>
+      <Slider x:Name="OpacitySlider" Minimum="0.3" Maximum="1" ValueChanged="OpacityChanged"/>
+      <TextBlock Text="Fréquence de lecture"/>
+      <ComboBox x:Name="IntervalBox" SelectionChanged="IntervalChanged" Margin="0,4">
+       <ComboBoxItem Content="50 ms (20 lectures/s)" Tag="50"/>
+       <ComboBoxItem Content="100 ms (10 lectures/s)" Tag="100"/>
+      </ComboBox>
+     </StackPanel>
+    </Expander>
+    <TextBlock x:Name="StatusText" Text="Lecture arrêtée. Aucune connexion automatique." TextWrapping="Wrap" Foreground="#9FD5E0" Margin="0,8"/>
+   </StackPanel>
+   <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel>
+     <StackPanel x:Name="MonsterPanel"/>
+     <TextBlock x:Name="DamageText" TextWrapping="Wrap" Margin="0,10"/>
+     <StackPanel x:Name="PartyPanel"/>
+     <TextBlock Text="PV max, statut du monstre et position écran : indisponibles sans lecteur validé. Les baisses de PV ne prouvent pas l'auteur de chaque coup."
+       TextWrapping="Wrap" Foreground="#ADB5C0" FontSize="11" Margin="0,12"/>
+    </StackPanel>
+   </ScrollViewer>
+  </DockPanel>
+ </Border>
+</Window>
