@@ -19,6 +19,11 @@ identifie l'application ; il ne corrige pas cette incompatibilité.
   monstre, lignes colorées des joueurs et graphique DPS sur 60 secondes.
   Courbe blanche pour le total observé, courbes colorées en pointillés pour
   les attributions estimées. Aucun widget sans données fiables n'est affiché.
+- Nombres flottants au premier plan : trois maximum, durée de 0,8 seconde,
+  légère montée et fondu, sans fond ni capture des clics. Les baisses de PV
+  observées rapprochées sont regroupées pendant 120 ms, sans doublon.
+  Ils apparaissent seulement quand le jeu connecté est au premier plan.
+  Le menu Affichage permet de les désactiver et de régler position et taille.
 - Menu dans une fenêtre séparée, fermé par défaut, avec palette Catppuccin et
   onglets inspirés de l'ancien overlay : Général, Affichage, Compatibilité.
   Fermer le menu laisse le HUD et la lecture actifs. Contrôles de connexion,
@@ -31,7 +36,8 @@ identifie l'application ; il ne corrige pas cette incompatibilité.
 Le premier PV lu n'est **jamais** utilisé comme maximum. Sans maximum validé,
 le pourcentage et la barre proportionnelle sont masqués. Les statuts détaillés (poison, rage,
 paralysie, etc.) et la projection au-dessus du monstre ne sont pas implémentés :
-les dégâts sont visibles dans sa carte du panneau, pas à sa position en jeu.
+les dégâts sont visibles dans sa carte et dans une zone d'écran réglable,
+sans suivi du point d'impact ni attribution forcée à un joueur.
 Les monstres utilisent leur identifiant numérique, sans base de noms embarquée.
 
 Les dégâts sont des **pertes de PV échantillonnées**, pas un journal exhaustif
@@ -63,8 +69,8 @@ Voir `scripts/Build.ps1`. Le script restaure, lance uniquement les tests simulé
 puis compile une application Windows x86 autonome. Il ne lance ni jeu ni overlay.
 Le SDK .NET 10 est fixé dans `global.json`. La copie locale utilisée ici est
 `.tools\sdk10\dotnet.exe`, à fournir au paramètre `-Dotnet` du script.
-La version d'interface **0.1.1** est compilée dans `artifacts\win-x86-ui` avec
-`-Output artifacts\win-x86-ui`. Le binaire précédent est conservé.
+La version d'interface **0.1.2** est compilée dans `artifacts\win-x86-floating` avec
+`-Output artifacts\win-x86-floating`. Les binaires précédents sont conservés.
 Une application autonome WPF embarque le runtime, ce qui explique la taille du
 binaire malgré l'absence de dépendances tierces dans l'application.
 

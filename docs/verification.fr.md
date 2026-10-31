@@ -2,16 +2,17 @@
 
 ## Résultat
 
-- **87 tests réussis, 0 échec, 0 ignoré**, en Release, cible .NET 10.
+- **98 tests réussis, 0 échec, 0 ignoré**, en Release, cible .NET 10.
 - Application WPF Windows x86 autonome compilée avec SDK **10.0.403**,
   runtime embarqué **10.0.14**. Aucun runtime à installer pour l'exécutable.
 - Aucun avertissement de compilation ni erreur lors de la compilation finale.
-- Script de compilation complet exécuté : restauration, tests simulés,
-  compilation autonome et audit statique. Version d'interface **0.1.1**.
-- Binaire : `artifacts/win-x86-ui/RainOverlay.exe`, **132 042 891 octets**.
-- SHA-256 : `9B6D047A901F266148CE0B72BC2BC788F4CADD18F32558DA91376FDCAD66460D`.
-- Le remplacement du binaire précédent a renvoyé un accès refusé. Le nouveau
-  livrable utilise donc un dossier distinct ; aucune application n'a été arrêtée.
+- Restauration, tests simulés, compilation autonome et audit statique exécutés.
+  Version d'interface **0.1.2**. Un accès réseau NuGet temporairement refusé
+  a interrompu la première restauration ; elle a ensuite réussi, sans désactiver
+  la vérification des dépendances. La compilation a été terminée sans restauration.
+- Binaire : `artifacts/win-x86-floating/RainOverlay.exe`, **132 060 299 octets**.
+- SHA-256 : `874986C178E37F5B2DC7D9D9C79D8B562BC6B68B32DC6BF2642F0F54C54B7DC1`.
+- Versions précédentes conservées dans leurs dossiers ; aucune application arrêtée.
 
 Le binaire embarque WPF et .NET : sa taille ne représente pas une mesure de sa
 consommation RAM ou CPU. Ces consommations n'ont pas été mesurées sans lancement.
@@ -36,6 +37,20 @@ distinction entre zéro observé et joueur inconnu, les séries individuelles
 estimées, la borne de 241 points sur 60 secondes, le filtrage des rafraîchissements
 de l'UI, les nouveaux combats, les horodatages inversés et les valeurs non finies.
 Le tracé WPF n'ajoute aucune dépendance tierce et ne lit pas la mémoire du jeu.
+
+Onze tests supplémentaires couvrent les nombres flottants et leurs paramètres :
+pas de rejeu à la connexion, pas de doublon malgré le dernier coup persistant,
+regroupement de baisses proches sans prolonger leur durée, expiration à 800 ms,
+trois nombres maximum, masquage sans données ou après désactivation, remplacement
+du monstre, remise à zéro des compteurs, longues pauses et absence d'attribution
+inventée à un joueur. Les paramètres existants conservent leurs valeurs ; les
+nouvelles positions et tailles sont bornées, sans accès aux fichiers utilisateur
+pendant ces tests.
+
+L'audit contrôle aussi que les styles de fenêtre ne sont modifiés que dans
+`FloatingDamageWindow` avec son propre handle et qu'aucun appel de prise de
+premier plan forcée n'est présent. Le rendu visuel et le passage réel des clics
+n'ont pas été testés en lançant l'application.
 
 L'organisation XAML a été examinée : contrôles dans `ControlsWindow`, cartes de
 PV et graphique dans `MainWindow`, widgets masqués sans données, menu fermé par

@@ -32,6 +32,28 @@ les courbes en WPF : total observé blanc, joueurs estimés colorés en pointill
 avec interruption des courbes entre données absentes ou espacées de plus d'une
 seconde. La barre de PV proportionnelle nécessite un maximum validé.
 
+`FloatingDamageFeed` transforme les augmentations des pertes de PV par monstre
+en événements visuels, sans utiliser le dernier coup persistant comme déclencheur.
+Il garde trois événements pendant 800 ms et regroupe ceux d'un même monstre
+pendant 120 ms. Connexion initiale, retour d'une indisponibilité ou pause de plus
+de 250 ms : nouvelle ligne de base, sans rejouer les dégâts précédents.
+
+`FloatingDamageWindow` est une petite fenêtre indépendante, au premier plan,
+sans fond, sans activation et transparente aux clics. Les styles Win32 sont
+appliqués uniquement à son propre handle, obtenu par `WindowInteropHelper(this)`.
+Aucun style ou contenu de la fenêtre du jeu n'est modifié. `GameViewport` utilise
+uniquement des requêtes de fenêtre pour obtenir la zone cliente du jeu connecté
+au premier plan. La position est choisie par l'utilisateur dans cette zone,
+sans prétendre connaître le point d'impact. Hors du jeu, la fenêtre est masquée.
+Le timer visuel unique est arrêté à l'expiration des nombres et à la fermeture.
+
+Le passage des clics repose sur le comportement des fenêtres WPF avec transparence
+et du style `WS_EX_TRANSPARENT` décrit par
+[Microsoft](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features).
+Le rendu, le focus, le passage effectif des clics et les configurations multi-écrans
+restent à vérifier lors d'un lancement autorisé. Le rendu sur un plein écran
+exclusif n'est pas garanti.
+
 Différences avec les lecteurs repris : contrôle des tailles à chaque entrée,
 limite de taille des lectures à 1 Mio, noms indisponibles explicitement marqués,
 suppression de l'estimateur compagnon inutilisé et du maximum PV inféré,
