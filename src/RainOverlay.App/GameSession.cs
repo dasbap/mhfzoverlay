@@ -10,6 +10,7 @@ internal sealed class GameSession : IDisposable
     private Process? process;
     private Telemetry? telemetry;
     public bool Connected => memory != null;
+    public GameViewport? ForegroundViewport() => process == null ? null : GameViewport.Read(process.Id);
 
     public OverlaySnapshot Connect()
     {

@@ -10,6 +10,9 @@ public partial class MainWindow : Window
 {
     private readonly ControlsWindow controls = new();
     private readonly DpsHistory history = new();
+    private readonly FloatingDamageFeed floatingFeed = new();
+    private readonly FloatingDamageWindow floatingWindow;
+    private GameViewport? viewport;
     private Button ConnectButton => controls.ConnectButton;
     private CheckBox PartyCheck => controls.PartyCheck;
     private CheckBox DamageCheck => controls.DamageCheck;
@@ -25,6 +28,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        floatingWindow = new FloatingDamageWindow(floatingFeed) { Owner = this };
         controls.Owner = this;
         controls.ConnectButton.Click += ConnectClicked;
         controls.StopButton.Click += StopClicked;
@@ -33,6 +37,10 @@ public partial class MainWindow : Window
         controls.DamageCheck.Click += OptionsChanged;
         controls.OpacitySlider.ValueChanged += OpacityChanged;
         controls.IntervalBox.SelectionChanged += IntervalChanged;
+        controls.FloatingCheck.Click += FloatingOptionsChanged;
+        controls.FloatingXSlider.ValueChanged += FloatingOptionsChanged;
+        controls.FloatingYSlider.ValueChanged += FloatingOptionsChanged;
+        controls.FloatingSizeSlider.ValueChanged += FloatingOptionsChanged;
         Left = Math.Clamp(settings.Left, SystemParameters.VirtualScreenLeft,
             Math.Max(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenWidth - Width));
         Top = Math.Clamp(settings.Top, SystemParameters.VirtualScreenTop,
@@ -40,9 +48,13 @@ public partial class MainWindow : Window
         PartyCheck.IsChecked = settings.ShowParty; DamageCheck.IsChecked = settings.ShowDamage;
         OpacitySlider.Value = settings.Opacity; Opacity = settings.Opacity;
         IntervalBox.SelectedIndex = settings.Interval >= 100 ? 1 : 0;
+        controls.FloatingCheck.IsChecked = settings.ShowFloatingDamage;
+        controls.FloatingXSlider.Value = settings.FloatingX;
+        controls.FloatingYSlider.Value = settings.FloatingY;
+        controls.FloatingSizeSlider.Value = settings.FloatingFontSize;
         ready = true;
         Render(snapshot);
-        Closed += (_, _) => { generation++; stop.Cancel(); lock (session) session.Dispose(); Save(); controls.Shutdown(); };
+        Closed += (_, _) => { generation++; stop.Cancel(); lock (session) session.Dispose(); floatingWindow.Close(); Save(); controls.Shutdown(); };
         _ = SampleLoop();
     }
     private async Task SampleLoop()
@@ -55,8 +67,15 @@ public partial class MainWindow : Window
                 if (session.Connected)
                 {
                     int current = generation;
-                    var next = await Task.Run(() => { lock (session) return session.Connected ? session.Poll() : snapshot; });
-                    if (!stop.IsCancellationRequested && generation == current) Render(next);
+                    var next = await Task.Run(() =>
+                    {
+                        lock (session)
+                        {
+                            var data = session.Connected ? session.Poll() : snapshot;
+                            return (Data: data, Viewport: session.ForegroundViewport());
+                        }
+                    });
+                    if (!stop.IsCancellationRequested && generation == current) { viewport = next.Viewport; Render(next.Data); }
                 }
                 await Task.Delay(settings.Interval, stop.Token);
             }
@@ -108,6 +127,8 @@ public partial class MainWindow : Window
     private void Render(OverlaySnapshot next)
     {
         snapshot = next; StatusText.Text = next.Status;
+        floatingFeed.Observe(next, Environment.TickCount64, settings.ShowFloatingDamage && viewport?.IsForeground == true);
+        floatingWindow.Present(viewport, settings);
         history.Observe(next, Environment.TickCount64);
         MonsterPanel.Children.Clear();
         MonsterPanel.Visibility = next.Monsters.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -209,6 +230,15 @@ public partial class MainWindow : Window
     {
         if (!ready) return;
         settings = settings with { Opacity = OpacitySlider.Value }; Opacity = settings.Opacity; Save();
+        floatingWindow.Opacity = settings.Opacity;
+    }
+    private void FloatingOptionsChanged(object sender, RoutedEventArgs e)
+    {
+        if (!ready) return;
+        settings = settings with { ShowFloatingDamage = controls.FloatingCheck.IsChecked == true,
+            FloatingX = controls.FloatingXSlider.Value, FloatingY = controls.FloatingYSlider.Value,
+            FloatingFontSize = controls.FloatingSizeSlider.Value };
+        floatingFeed.Clear(); floatingWindow.Clear(); Save();
     }
     private void IntervalChanged(object sender, SelectionChangedEventArgs e)
     {

@@ -4,11 +4,20 @@ $root = Split-Path $PSScriptRoot -Parent
 $source = Join-Path $root 'src'
 $files = Get-ChildItem -LiteralPath $source -Recurse -Filter '*.cs' |
     Where-Object { $_.FullName -notmatch '\\(obj|bin)\\' }
-$forbidden = 'WriteProcessMemory|VirtualAllocEx|VirtualProtectEx|CreateRemoteThread|SetWindowsHookEx|AdjustTokenPrivileges|Process\.Start|Verb\s*=\s*"runas"'
+$forbidden = 'WriteProcessMemory|VirtualAllocEx|VirtualProtectEx|CreateRemoteThread|SetWindowsHookEx|AdjustTokenPrivileges|SetForegroundWindow|Process\.Start|Verb\s*=\s*"runas"'
 foreach ($file in $files) {
     if (Select-String -LiteralPath $file.FullName -Pattern $forbidden -Quiet) {
         throw "Forbidden API found: $($file.FullName)"
     }
+    if ($file.Name -ne 'FloatingDamageWindow.cs' -and
+        (Select-String -LiteralPath $file.FullName -Pattern 'SetWindowLong' -Quiet)) {
+        throw "Window style mutation outside own floating window: $($file.FullName)"
+    }
+}
+$floating = Get-Content -LiteralPath (Join-Path $source 'RainOverlay.App\FloatingDamageWindow.cs') -Raw
+if ($floating -notmatch 'ownWindow = new WindowInteropHelper\(this\)\.Handle' -or
+    $floating -notmatch 'SetWindowLong\(ownWindow, extendedStyle, style \| transparent \| toolWindow \| noActivate\)') {
+    throw 'Unexpected target for floating window styles'
 }
 $native = Get-Content -LiteralPath (Join-Path $source 'RainOverlay.Core\Memory\ReadOnlyProcessMemory.cs') -Raw
 if ($native -notmatch 'OpenProcess\(0x410, false, processId\)') { throw 'Unexpected process access rights' }
