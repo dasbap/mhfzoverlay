@@ -70,3 +70,15 @@ que les pertes à travers le trou de lecture ne sont pas reconstruites.
 Les données inconnues restent non attribuées. Aucun nouveau relevé en direct
 n'a été effectué avec la correction ; elle ne corrige pas encore toutes les
 attributions. Les PV des parties et l'équipement des alliés restent à valider.
+
+## Vérification et archive
+
+`scripts/Build.ps1` a validé 162 tests simulés, 14 contrôles de versionnement
+et l'audit statique, puis compilé sans avertissement la version autonome
+Windows x86 0.1.10 depuis le commit propre `7ad9364`.
+Archive immuable : `artifacts/versions/0.1.10/win-x86`.
+SHA-256 de l'exécutable :
+`2C855184F3256F3788B4DE0870CA8C2BE330BF07DCACE07C2E027991A4A546BC`.
+Les sources exactes, résultats de tests et manifestes accompagnent le binaire.
+La sonde a été compilée séparément, sans avertissement, avant les relevés.
+Aucun lancement de cette nouvelle version, push ou publication.
