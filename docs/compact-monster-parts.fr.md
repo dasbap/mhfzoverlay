@@ -41,3 +41,15 @@ vérifient que chaque valeur reste attachée à son indice. Les cas inconnus,
 espèces incohérentes, lectures indisponibles et entités remplacées restent
 masqués. Aucun lancement de cette nouvelle interface ni nouvelle sonde
 n'est effectué par cette modification.
+
+## Vérification
+
+`scripts/Build.ps1` a compilé la version autonome Windows x86 depuis le
+commit propre `8a470b0`, avec **184 tests simulés réussis**, 14 contrôles de
+versionnement et audit statique validés. Aucun avertissement de compilation.
+Archive immuable : `artifacts/versions/0.1.13/win-x86`, contenant les sources
+exactes, le rapport de tests, les licences et le manifeste de build.
+SHA-256 de l'exécutable :
+`08548494CDAE4161EDB1389E0CA97132D4DAB3F0DB63C61240A7913241533548`.
+L'interface n'a pas été lancée pour vérification visuelle : l'instance en
+cours est laissée intacte. Aucun push ou publication.
