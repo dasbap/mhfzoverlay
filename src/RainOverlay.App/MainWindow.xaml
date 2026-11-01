@@ -8,7 +8,7 @@
     <DockPanel MouseLeftButtonDown="DragHeader" Background="#B01C2023" Cursor="SizeAll" Margin="0,0,0,6">
      <Button DockPanel.Dock="Right" Content="✕" Click="CloseClicked" ToolTip="Fermer" Padding="8,3"/>
      <Button DockPanel.Dock="Right" Content="☰ Menu" Click="MenuClicked" Padding="10,3"/>
-     <TextBlock Text="RAIN" Foreground="#A6ADC8" FontWeight="SemiBold" FontSize="11" Margin="12,0" VerticalAlignment="Center"/>
+     <TextBlock x:Name="AppVersionLabel" Text="RAIN" Foreground="#A6ADC8" FontWeight="SemiBold" FontSize="11" Margin="12,0" VerticalAlignment="Center"/>
     </DockPanel>
    </StackPanel>
    <ScrollViewer VerticalScrollBarVisibility="Auto">

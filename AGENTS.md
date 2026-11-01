@@ -16,3 +16,7 @@
   an explicit request. `dotnet publish` is a local build step, not distribution.
 - Verify with `scripts/Build.ps1` (SDK pinned in global.json); it runs only
   simulated tests, builds, and static auditing. Document remaining limitations.
+- Bump the version with `scripts/Bump-Version.ps1` before a new archived build.
+  Keep `artifacts/versions/<version>/win-x86` immutable. Build from committed
+  sources by default; mark any explicitly allowed dirty build. Preserve the
+  source snapshot, manifest, test report, and hashes. Never overwrite old builds.

@@ -7,6 +7,8 @@ public partial class ControlsWindow : Window
     public ControlsWindow()
     {
         InitializeComponent();
+        Title = $"RainOverlay {BuildInfo.Version} — Configuration";
+        BuildVersionLabel.Text = $"Configuration · {BuildInfo.FullVersion}";
         Closing += (_, e) => { if (!shutdown) { e.Cancel = true; Hide(); } };
     }
     public void Shutdown() { shutdown = true; Close(); }

@@ -20,7 +20,7 @@
  <DockPanel Margin="20">
   <StackPanel DockPanel.Dock="Top" Margin="0,0,0,18">
    <TextBlock Text="RainOverlay" FontSize="25" FontWeight="SemiBold" Foreground="#F5E0DC"/>
-   <TextBlock Text="Configuration" Foreground="#B4BEFE" Margin="0,3,0,0"/>
+   <TextBlock x:Name="BuildVersionLabel" Text="Configuration" Foreground="#B4BEFE" Margin="0,3,0,0"/>
   </StackPanel>
   <TextBlock DockPanel.Dock="Bottom" Text="Le menu contrôle l'overlay. Le fermer laisse les widgets actifs." Foreground="#A6ADC8" FontSize="11" Margin="0,14,0,0"/>
   <TabControl Background="Transparent" BorderThickness="0" Padding="0,18,0,0">

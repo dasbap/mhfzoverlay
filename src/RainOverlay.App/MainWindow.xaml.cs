@@ -28,6 +28,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        AppVersionLabel.Text = $"RAIN {BuildInfo.Version}";
+        Title = $"RainOverlay {BuildInfo.Version}";
         floatingWindow = new FloatingDamageWindow(floatingFeed) { Owner = this };
         controls.Owner = this;
         controls.ConnectButton.Click += ConnectClicked;

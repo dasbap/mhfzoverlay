@@ -69,8 +69,10 @@ Voir `scripts/Build.ps1`. Le script restaure, lance uniquement les tests simulé
 puis compile une application Windows x86 autonome. Il ne lance ni jeu ni overlay.
 Le SDK .NET 10 est fixé dans `global.json`. La copie locale utilisée ici est
 `.tools\sdk10\dotnet.exe`, à fournir au paramètre `-Dotnet` du script.
-La version d'interface **0.1.2** est compilée dans `artifacts\win-x86-floating` avec
-`-Output artifacts\win-x86-floating`. Les binaires précédents sont conservés.
+La version **0.1.3** utilise désormais le dossier immuable
+`artifacts\versions\0.1.3\win-x86`. Chaque build conserve son manifeste, ses
+sources et ses résultats de tests. Les versions précédentes restent disponibles.
+Voir [les commandes de versionnement et de rétro-développement](docs/versioning.fr.md).
 Une application autonome WPF embarque le runtime, ce qui explique la taille du
 binaire malgré l'absence de dépendances tierces dans l'application.
 
