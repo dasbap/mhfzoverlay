@@ -181,11 +181,8 @@ public partial class MainWindow : Window
         foreach (var m in next.Monsters)
         {
             var panel = new StackPanel();
-            var header = new DockPanel();
-            var slot = Label($"#{m.Slot + 1:00}", 11); slot.Foreground = UiTheme.Brush("MutedTextBrush");
-            DockPanel.SetDock(slot, Dock.Right); header.Children.Add(slot);
-            var name = Label(MonsterNameCatalog.Display(m.Id), 13); name.FontWeight = FontWeights.SemiBold;
-            header.Children.Add(name); panel.Children.Add(header);
+            var name = Label(MonsterNameCatalog.Display(m.Id), 12); name.FontWeight = FontWeights.SemiBold;
+            panel.Children.Add(name);
             var hp = Label($"{m.Health:N0} PV" + (m.Maximum.HasValue ? $" / {m.Maximum:N0}" : ""), 27);
             hp.FontWeight = FontWeights.Bold; hp.Foreground = UiTheme.Brush("TextBrush"); panel.Children.Add(hp);
             if (m.Percent is double percent)
@@ -193,12 +190,6 @@ public partial class MainWindow : Window
                 panel.Children.Add(Meter(percent / 100, UiTheme.Brush("HpBrush")));
                 var value = Label($"{percent:0.0} %", 11); value.HorizontalAlignment = HorizontalAlignment.Right;
                 panel.Children.Add(value);
-            }
-            if (settings.ShowDamage && !settings.CompactCombat && m.ObservedLoss > 0)
-            {
-                var loss = Label($"Perte observée  {m.ObservedLoss:N0} PV" +
-                    (m.LastLoss.HasValue ? $"     −{m.LastLoss:N0}" : ""), 11);
-                loss.Foreground = UiTheme.Brush("LossBrush"); panel.Children.Add(loss);
             }
             if (settings.ShowMonsterParts && m.Parts.Length > 0)
             {
@@ -216,6 +207,12 @@ public partial class MainWindow : Window
                     line.Children.Add(partName); parts.Children.Add(line);
                 }
                 panel.Children.Add(parts);
+            }
+            if (settings.ShowDamage && !settings.CompactCombat && m.ObservedLoss > 0)
+            {
+                var loss = Label($"Perte observée  {m.ObservedLoss:N0} PV" +
+                    (m.LastLoss.HasValue ? $"     −{m.LastLoss:N0}" : ""), 11);
+                loss.Foreground = UiTheme.Brush("LossBrush"); panel.Children.Add(loss);
             }
             if (m.Slot is >= 0 and < 4) healthCards[m.Slot] = Card(panel, UiTheme.Brush("HpBrush"));
         }

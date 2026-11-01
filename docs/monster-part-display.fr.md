@@ -75,3 +75,10 @@ absence de noms inventés, sentinelles, zéro, absence de PV globaux, espèce
 non testée et remplacement d'entité, en plus des neuf tests du lecteur.
 La compilation vérifie le XAML ; la nouvelle interface n'est pas lancée
 automatiquement et reste à vérifier visuellement sur demande explicite.
+
+L'archive 0.1.12 a été compilée depuis le commit propre `8e9ca32`, avec
+180 tests simulés réussis, 14 contrôles de versionnement et audit statique
+validés. SHA-256 de l'exécutable :
+`600E90B1CC898327ADC78BBDE9A28E30BEEA4DFCCC0D578B5EFC1A2A38016B1C`.
+Elle n'a pas été lancée. La demande suivante d'étendre à tous les monstres
+est traitée dans `compact-monster-parts.fr.md` ; cette archive reste inchangée.

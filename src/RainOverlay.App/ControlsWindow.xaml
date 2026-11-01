@@ -56,7 +56,7 @@
       <CheckBox x:Name="PartyCheck" Content="Afficher le groupe et les compagnons"/>
       <CheckBox x:Name="DamageCheck" Content="Afficher les dégâts et le graphique DPS"/>
       <CheckBox x:Name="PartsCheck" Content="Afficher les PV des parties sous les PV du monstre"/>
-      <TextBlock Text="Parties : Plesioth testé sur Rain. Valeurs actuelles uniquement ; maximums et pourcentages indisponibles." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,8,0,0"/>
+      <TextBlock Text="Parties connues du catalogue d'origine. Valeurs actuelles uniquement ; données indisponibles masquées, sans maximum ni pourcentage déduit." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,8,0,0"/>
       <TextBlock Text="Mode compact : seulement les noms et dégâts/DPS attribués. Aucun panneau vide avant les premiers dégâts. Les résistances et emplacements sont retirés du HUD." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,8,0,0"/>
      </StackPanel></Border>
      <Border Style="{StaticResource Section}"><StackPanel>
