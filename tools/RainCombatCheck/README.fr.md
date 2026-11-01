@@ -28,3 +28,23 @@ Chaque lancement établit son propre historique partiel. Ses totaux ne sont
 pas ceux d'un overlay connecté depuis le début de la quête. L'intervalle
 demandé est 50 ms, auquel s'ajoute le temps de lecture et d'écriture ; `At`
 permet de mesurer les intervalles réels. Le relevé peut manquer des coups.
+
+## Recherche sur les parties
+
+L'argument explicite `--parts-30s` active un relevé distinct de 30 secondes.
+Les signatures sont vérifiées avant chaque candidat, le contexte de quête,
+zone et Road est comparé avant/après, l'entité est retrouvée puis revalidée,
+et deux lectures complètes du bloc doivent être identiques.
+
+`Candidates` conserve quatre emplacements, avec `null` pour tout relevé
+indisponible. Chaque candidat contient les dix mots bruts historiques à
+`entity+0x348`, espacés de huit octets, ainsi que le bloc de 80 octets et les PV globaux
+s'ils sont lisibles. Ce mode n'affiche rien sur le HUD et n'interprète pas
+ces mots comme des PV de parties. Zéro et 65535 restent des valeurs brutes
+de recherche : ils ne signifient ni partie cassée ni maximum connu.
+Le texte de statut du journal rappelle cette absence de validation.
+
+Les tests simulent signatures inconnues, contexte de ville, pointeurs nuls
+ou invalides, lecture partielle, changement de zone, entité modifiée et
+bloc changeant entre lectures. Le fichier du lecteur est partagé avec le
+projet de tests, sans être intégré au collecteur de production.

@@ -2,11 +2,12 @@ using System.Diagnostics;
 using System.Text.Json;
 using MHFZ_Overlay.Services.Memory;
 using RainOverlay.Core;
+using RainOverlay.Diagnostics;
 
 // Explicit, bounded diagnostic. Never started by the overlay.
-if (args.Length != 1 || args[0] != "--capture-30s")
+if (args.Length != 1 || (args[0] != "--capture-30s" && args[0] != "--parts-30s"))
 {
-    Console.WriteLine("Explicit live capture: --capture-30s (read only, 30 seconds)");
+    Console.WriteLine("Explicit live capture: --capture-30s or --parts-30s (read only, 30 seconds)");
     return;
 }
 var clients = new[] { "client", "mhf" }.SelectMany(Process.GetProcessesByName).ToArray();
@@ -18,13 +19,28 @@ try
         ?? throw new InvalidOperationException("Engine signatures not recognized. No gameplay reads.");
     var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RainOverlay", "diagnostics");
     Directory.CreateDirectory(folder);
-    var path = Path.Combine(folder, $"combat-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.jsonl");
+    bool partsMode = args[0] == "--parts-30s";
+    var path = Path.Combine(folder, $"{(partsMode ? "parts" : "combat")}-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.jsonl");
     using var writer = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read));
     var telemetry = new Telemetry(memory.Read, engine);
     var timer = Stopwatch.StartNew();
     Console.WriteLine(path);
     while (timer.ElapsedMilliseconds < 30000 && !clients[0].HasExited)
     {
+        if (partsMode)
+        {
+            if (!MemoryModuleResolver.IsKnownHgeEngine(memory.Read, engine))
+            {
+                writer.WriteLine(JsonSerializer.Serialize(new { At = timer.ElapsedMilliseconds, Status = "Signature invalidated; stopped" }));
+                break;
+            }
+            var candidates = Enumerable.Range(0, 4).Select(slot => PartCandidateReader.Read(memory.Read, engine, slot)).ToArray();
+            writer.WriteLine(JsonSerializer.Serialize(new { At = timer.ElapsedMilliseconds,
+                Status = "Research candidates; not validated part health", Candidates = candidates }));
+            writer.Flush();
+            Thread.Sleep(50);
+            continue;
+        }
         var snapshot = telemetry.Poll(Environment.TickCount64);
         var evidence = new List<object>();
         if (snapshot.Monsters.Length > 0 && MemoryModuleResolver.IsKnownHgeEngine(memory.Read, engine))

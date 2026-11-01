@@ -50,3 +50,30 @@ Aucune lecture en direct n'a été effectuée pour cette recherche. La demande
 de contrôler le DPS au prochain combat reste distincte ; attendre le signal
 utilisateur avant toute sonde. Aucun lancement automatique ni modification
 du projet original. Ce document ne constitue pas une nouvelle version binaire.
+
+## Premier essai en direct — 1er novembre 2026
+
+Après demande explicite de tests et choix de la tête comme cible, la sonde
+`RainCombatCheck --parts-30s` a enregistré un relevé de 30 secondes, fichier
+`parts-20261101-200045-44b300b0786e403ea3b7652af9052861.jsonl`, sous
+`%LOCALAPPDATA%\RainOverlay\diagnostics`. Aucun redémarrage de l'overlay
+0.1.10, aucun accès en écriture au jeu. Le lecteur de recherche reste dans
+le projet de diagnostic, séparé de la télémétrie affichée par l'overlay.
+
+480 itérations, dont 444 candidats cohérents, ont identifié une entité active
+d'espèce 21 (Plesioth). Les PV globaux lisibles sont restés à 30 000 ; les dix
+mots historiques sont restés à `1000, 2000, 2000, 1000, 1000, 1200, 4000,
+1000, 65535, 0`. Les autres relevés sont indisponibles, sans réemploi de
+valeurs précédentes. Ces mots bruts, notamment zéro et 65535, ne sont pas
+interprétés comme des PV ou comme un état de casse.
+
+Ce relevé ne montre aucune variation avec laquelle corréler un impact sur
+la tête. Il ne valide donc ni la signification des compteurs, ni les noms,
+ni leurs maximums. La première valeur mesurée n'est pas traitée comme un
+maximum. Une confirmation utilisateur sur les impacts et une comparaison
+pendant des coups restent nécessaires avant l'affichage de PV de parties.
+
+Le lecteur revalide les signatures, l'entité et son en-tête, compare le
+contexte avant/après et exige deux lectures identiques du bloc complet.
+Neuf tests simulés supplémentaires couvrent les refus et les valeurs brutes,
+pour un total de 171 tests réussis. La sonde compile sans avertissement.
