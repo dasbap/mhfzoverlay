@@ -102,6 +102,36 @@ public class TelemetrySafetyTests
     }
 
     [Fact]
+    public void UnreadablePartyMemberHidesButDoesNotEraseConfirmedHistory()
+    {
+        var f = new Fixture { PartyName = "Alice" }; var t = f.Telemetry();
+        t.Poll(0); t.Poll(50); f.Health = 900; t.Poll(100);
+        Assert.Equal(100L, t.Poll(150).ObservedLoss);
+        f.PartyAvailable = false;
+        f.Health = 800; // Do not bridge the roster gap with the previous HP baseline.
+        Assert.Empty(t.Poll(200).Party);
+        Assert.Equal(100L, t.Poll(250).ObservedLoss);
+        f.PartyAvailable = true;
+        t.Poll(300);
+        var next = t.Poll(350);
+        Assert.Equal("Alice", Assert.Single(next.Party).Name);
+        Assert.Equal(100L, next.ObservedLoss);
+    }
+
+    [Fact]
+    public void ReplacementAfterUnreadableRosterStillResetsHistory()
+    {
+        var f = new Fixture { PartyName = "Alice" }; var t = f.Telemetry();
+        t.Poll(0); t.Poll(50); f.Health = 900; t.Poll(100);
+        Assert.Equal(100L, t.Poll(150).ObservedLoss);
+        f.PartyAvailable = false; t.Poll(200);
+        f.PartyName = "Bob"; f.PartyAvailable = true; t.Poll(250);
+        var next = t.Poll(300);
+        Assert.Equal("Bob", Assert.Single(next.Party).Name);
+        Assert.Equal(0L, next.ObservedLoss);
+    }
+
+    [Fact]
     public void LatestObservedLossRemainsVisibleForOneSecondWithoutBeingRecounted()
     {
         var f = new Fixture(); var t = f.Telemetry(); t.Poll(0); t.Poll(50);
@@ -117,6 +147,7 @@ public class TelemetrySafetyTests
         public const long Engine = 0x10000000, Entity = 0x30000000;
         public int Health = 1000; public ushort Quest = 1, Area = 1;
         public bool Valid = true, Available = true;
+        public bool PartyAvailable = true;
         public string? PartyName;
         public Telemetry Telemetry() => new(Read, Engine, (_, _) => Valid);
         public byte[]? Read(long a, int n)
@@ -125,7 +156,7 @@ public class TelemetrySafetyTests
             if (a == Engine + 0xDC6BF48) return BitConverter.GetBytes(Area);
             if (a == Engine + 0xDCD4490) return new byte[1];
             if (!Available) return null;
-            if (PartyName != null)
+            if (PartyName != null && PartyAvailable)
             {
                 long player = Engine + 0xDC6B750;
                 if (a == player && n == 0x12) { var h = new byte[n]; h[0] = 1; return h; }

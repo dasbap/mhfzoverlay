@@ -24,7 +24,8 @@ public sealed class Telemetry
     private readonly ObservedHealthDamageTracker tracker = new();
     private readonly Dictionary<int, (long Entity, int Id, int Health, long Total)> previous = new();
     private readonly Dictionary<int, (int Amount, long At)> lastLoss = new();
-    private string? rosterKey;
+    private readonly string?[] knownRoster = new string?[4];
+    private bool rosterGap;
     private readonly StableHealthSample[] stable = Enumerable.Range(0, 4).Select(_ => new StableHealthSample()).ToArray();
     private (int Quest, int Area, int Road, int Floor)? context;
 
@@ -54,9 +55,13 @@ public sealed class Telemetry
     }
     private OverlaySnapshot Clear(string status)
     {
-        context = null; rosterKey = null; tracker.Reset(); previous.Clear(); lastLoss.Clear();
-        foreach (var health in stable) health.Reset();
+        context = null; Array.Clear(knownRoster); rosterGap = false; tracker.Reset(); ResetBaselines();
         return OverlaySnapshot.Empty(status);
+    }
+    private void ResetBaselines()
+    {
+        tracker.NewEncounter(); previous.Clear(); lastLoss.Clear();
+        foreach (var health in stable) health.Reset();
     }
     public OverlaySnapshot Poll(long milliseconds)
     {
@@ -68,12 +73,20 @@ public sealed class Telemetry
         context = before;
         long root = before.Value.Road > 0 ? 0xE37DF18 : 0xE37DD38;
         var members = Enumerable.Range(0, 4).Select(i => RainPartyReader.Read(read, engine, i)).ToArray();
-        string currentRoster = string.Join("|", members.Select(m => m == null ? "absent" : $"{m.NativeActor}:{m.Name}:{m.Human}"));
-        if (rosterKey != null && rosterKey != currentRoster)
+        var identities = members.Select(m => m == null ? null : $"{m.NativeActor}:{m.Name}:{m.Human}").ToArray();
+        // An unreadable member is not proof that somebody left or was replaced.
+        // Keep confirmed history, but never reuse that member for current display/attribution.
+        bool changed = knownRoster.Any(identity => identity != null)
+            && identities.Where((identity, i) => identity != null && identity != knownRoster[i]).Any();
+        if (changed)
         {
             Clear("Groupe modifié"); context = before;
         }
-        rosterKey = currentRoster;
+        bool missing = identities.Where((identity, i) => identity == null && knownRoster[i] != null).Any();
+        if (missing != rosterGap) ResetBaselines();
+        rosterGap = missing;
+        for (int i = 0; i < identities.Length; i++)
+            if (identities[i] != null) knownRoster[i] = identities[i];
         var monsters = new List<MonsterReading>();
         for (int slot = 0; slot < 4; slot++)
         {
