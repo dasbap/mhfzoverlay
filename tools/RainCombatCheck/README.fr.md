@@ -26,8 +26,12 @@ Les valeurs de compteur ne sont pas des montants de dégâts validés.
 
 Chaque lancement établit son propre historique partiel. Ses totaux ne sont
 pas ceux d'un overlay connecté depuis le début de la quête. L'intervalle
-demandé est 50 ms, auquel s'ajoute le temps de lecture et d'écriture ; `At`
-permet de mesurer les intervalles réels. Le relevé peut manquer des coups.
+demandé est désormais 10 ms pour le combat, 50 ms pour les parties. Les
+lectures ne se chevauchent pas ; `At` permet de mesurer les intervalles réels.
+Les captures anciennes étaient à 50 ms. Le relevé peut manquer des coups.
+Le collecteur ne publie plus ses attributions candidates aux joueurs : les
+montants correspondants restent non attribués, conformément à la consigne
+sans estimation. Les effets collectifs confirmés ont un canal séparé.
 
 ## Recherche sur les parties
 

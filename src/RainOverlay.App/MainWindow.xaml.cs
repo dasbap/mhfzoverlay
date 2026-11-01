@@ -104,18 +104,19 @@ public partial class MainWindow : Window
             while (!stop.IsCancellationRequested)
             {
                 // The session lock also serializes disconnect/close with background reads.
-                if (session.Connected)
+                // Poll retrieves the worker's snapshot, including its final stopped state.
                 {
                     int current = generation;
                     var next = await Task.Run(() =>
                     {
                         lock (session)
                         {
-                            var data = session.Connected ? session.Poll() : snapshot;
+                            var data = session.Poll();
                             return (Data: data, Viewport: session.ForegroundViewport());
                         }
                     });
-                    if (!stop.IsCancellationRequested && generation == current) { viewport = next.Viewport; Render(next.Data); }
+                    if (!stop.IsCancellationRequested && generation == current
+                        && (session.Connected || !ReferenceEquals(snapshot, next.Data))) { viewport = next.Viewport; Render(next.Data); }
                 }
                 await Task.Delay(settings.Interval, stop.Token);
             }
@@ -217,52 +218,31 @@ public partial class MainWindow : Window
             if (m.Slot is >= 0 and < 4) healthCards[m.Slot] = Card(panel, UiTheme.Brush("HpBrush"));
         }
         DamageText.Visibility = CombatHudPolicy.ShowGraph(next, settings.ShowDamage) ? Visibility.Visible : Visibility.Collapsed;
+        var effects = new List<string>();
+        if (next.TeamEffect is > 0) effects.Add($"DoT/équipe {next.TeamEffect:N0} PV");
+        if (next.Unassigned is > 0) effects.Add($"Non attribué {next.Unassigned:N0} PV");
         DamageText.Text = next.ObservedLoss is > 0
             ? $"{CombatHudPolicy.ValidDps(next.ObservedDps):0.#} DPS · {next.ObservedLoss:N0} PV observés" +
-              (!settings.CompactCombat && next.Unassigned is > 0 ? $"\nNon attribué / collectif  {next.Unassigned:N0} PV" : "")
+              (effects.Count > 0 ? "\n" + string.Join(" · ", effects) : "")
             : "";
         GraphPanel.Visibility = CombatHudPolicy.ShowGraph(next, settings.ShowDamage) && history.Points.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         DamageChart.Update(history.Points);
         GraphLegend.Inlines.Clear();
         GraphLegend.Inlines.Add(new System.Windows.Documents.Run("Total observé (blanc)") { Foreground = UiTheme.Brush("TextBrush") });
-        foreach (var p in next.Party.Where(p => p.Slot is >= 0 and < 4 && p.EstimatedDps.HasValue))
-            GraphLegend.Inlines.Add(new System.Windows.Documents.Run($"  · {PartyName(p)} ≈") { Foreground = DpsChart.Colors[p.Slot] });
+        if (next.TeamEffect is > 0)
+            GraphLegend.Inlines.Add(new System.Windows.Documents.Run(" · DoT/équipe") { Foreground = UiTheme.Brush("AccentBrush") });
+        if (next.Unassigned is > 0)
+            GraphLegend.Inlines.Add(new System.Windows.Documents.Run(" · Non attribué") { Foreground = UiTheme.Brush("MutedTextBrush") });
         var partyRows = CombatHudPolicy.PartyRows(next, settings.ShowParty, settings.ShowDamage, settings.CompactCombat);
         PartyPanel.Children.Clear();
         PartyPanel.Visibility = partyRows.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        var compactRows = new StackPanel();
         foreach (var p in partyRows)
         {
-            var color = DpsChart.Colors[p.Slot];
-            if (settings.CompactCombat)
-            {
-                var row = new Grid { Margin = new Thickness(0, 3, 0, 3) };
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                var name = Label(PartyName(p), 12); name.Foreground = color; name.TextTrimming = TextTrimming.CharacterEllipsis;
-                name.TextWrapping = TextWrapping.NoWrap; name.Margin = new Thickness(0, 0, 8, 0); row.Children.Add(name);
-                var dps = CombatHudPolicy.ValidDps(p.EstimatedDps);
-                string metric = dps.HasValue ? $"≈ {dps:0.#} DPS" : "";
-                if (p.AttributedLoss is > 0) metric += (metric.Length > 0 ? "  ·  " : "") + $"≈ {p.AttributedLoss:N0} PV";
-                var value = Label(metric, 12); value.Margin = new Thickness(0); value.FontWeight = FontWeights.SemiBold;
-                value.Foreground = color; Grid.SetColumn(value, 1); row.Children.Add(value);
-                compactRows.Children.Add(row);
-                continue;
-            }
             var panel = new StackPanel();
-            var line = new DockPanel();
-            if (settings.ShowDamage && CombatHudPolicy.ValidDps(p.EstimatedDps) is double rate)
-            {
-                var text = Label($"DPS ≈ {rate:0.#}", 15); text.Foreground = color;
-                DockPanel.SetDock(text, Dock.Right); line.Children.Add(text);
-            }
-            line.Children.Add(Label(PartyName(p), 15)); panel.Children.Add(line);
-            if (settings.ShowDamage && p.AttributedLoss is > 0) panel.Children.Add(Label($"≈ {p.AttributedLoss:N0} PV attribués", 11));
-            PartyPanel.Children.Add(Card(panel, color));
+            panel.Children.Add(Label(PartyName(p), 15));
+            panel.Children.Add(Label(p.Human ? "Joueur" : "Compagnon", 11));
+            PartyPanel.Children.Add(Card(panel, DpsChart.Colors[p.Slot]));
         }
-        if (settings.CompactCombat && partyRows.Length > 0)
-            PartyPanel.Children.Add(new Border { Child = compactRows, Background = UiTheme.HudBackground(settings.Opacity),
-                CornerRadius = new CornerRadius(4), Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 0, 0, 5) });
         for (int slot = 0; slot < 4; slot++) hpWindows[slot].Present(healthCards[slot], editingLayout, settings.Opacity, settings.CompactCombat);
         if (presentationReady) UpdateHudVisibility();
     }

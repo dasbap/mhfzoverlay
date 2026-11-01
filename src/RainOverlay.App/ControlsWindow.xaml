@@ -34,10 +34,11 @@
       </WrapPanel>
      </StackPanel></Border>
      <Border Style="{StaticResource Section}"><StackPanel>
-      <TextBlock Text="Fréquence de lecture" FontSize="16" FontWeight="SemiBold"/>
-      <ComboBox x:Name="IntervalBox" Margin="0,12,0,0" Padding="8" AutomationProperties.Name="Intervalle de lecture">
-       <ComboBoxItem Content="50 ms (jusqu'à 20 échantillons/s)"/>
-       <ComboBoxItem Content="100 ms (jusqu'à 10 échantillons/s)"/>
+      <TextBlock Text="Fréquence d'affichage" FontSize="16" FontWeight="SemiBold"/>
+      <TextBlock Text="Relevé de combat séparé, période demandée de 10 ms. Les pertes ambiguës restent non attribuées." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,8,0,0"/>
+      <ComboBox x:Name="IntervalBox" Margin="0,12,0,0" Padding="8" AutomationProperties.Name="Intervalle d'affichage">
+       <ComboBoxItem Content="50 ms (jusqu'à 20 images/s)"/>
+       <ComboBoxItem Content="100 ms (jusqu'à 10 images/s)"/>
       </ComboBox>
      </StackPanel></Border>
     </StackPanel></ScrollViewer>
@@ -57,7 +58,7 @@
       <CheckBox x:Name="DamageCheck" Content="Afficher les dégâts et le graphique DPS"/>
       <CheckBox x:Name="PartsCheck" Content="Afficher les PV des parties sous les PV du monstre"/>
       <TextBlock Text="Parties connues du catalogue d'origine. Valeurs actuelles uniquement ; données indisponibles masquées, sans maximum ni pourcentage déduit." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,8,0,0"/>
-      <TextBlock Text="Mode compact : seulement les noms et dégâts/DPS attribués. Aucun panneau vide avant les premiers dégâts. Les résistances et emplacements sont retirés du HUD." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,8,0,0"/>
+      <TextBlock Text="Mode compact : total observé, DoT/équipe confirmés et non attribué. Aucun DPS individuel déduit. Les défenses élémentaires restent dans Groupe." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,8,0,0"/>
      </StackPanel></Border>
      <Border Style="{StaticResource Section}"><StackPanel>
       <TextBlock Text="Dégâts flottants" FontSize="16" FontWeight="SemiBold"/>

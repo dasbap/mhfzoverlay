@@ -29,49 +29,27 @@ public sealed class DpsChart : FrameworkElement
         Text(dc, "−60 s", plot.Left, plot.Bottom + 5);
         Text(dc, "maintenant", Math.Max(plot.Left, plot.Right - 65), plot.Bottom + 5);
         long end = points[^1].Milliseconds;
-        DrawSeries(dc, plot, scale, end, p => p.Total, UiTheme.Brush("TextBrush"), false);
-        for (int player = 0; player < 4; player++)
-        {
-            int slot = player;
-            DrawSeries(dc, plot, scale, end, p => p.Players[slot], Colors[slot], true);
-        }
+        DrawSeries(dc, plot, scale, end, p => p.Total, UiTheme.Brush("TextBrush"));
+        DrawSeries(dc, plot, scale, end, p => p.TeamEffect, UiTheme.Brush("AccentBrush"));
+        DrawSeries(dc, plot, scale, end, p => p.Unassigned, UiTheme.Brush("MutedTextBrush"));
     }
     private void DrawSeries(DrawingContext dc, Rect plot, double scale, long end,
-        Func<DpsPoint, double?> select, Brush brush, bool estimated)
+        Func<DpsPoint, double?> select, Brush brush)
     {
-        var pen = new Pen(brush, estimated ? 1.4 : 2);
-        if (estimated) pen.DashStyle = DashStyles.Dash;
+        var pen = new Pen(brush, 2);
         Point? previous = null;
         long lastTime = 0;
-        var segment = new List<Point>();
-        void Fill()
-        {
-            if (!estimated || segment.Count < 2 || brush is not SolidColorBrush solid) { segment.Clear(); return; }
-            var geometry = new StreamGeometry();
-            using (var drawing = geometry.Open())
-            {
-                drawing.BeginFigure(new Point(segment[0].X, plot.Bottom), true, true);
-                drawing.PolyLineTo(segment, true, false);
-                drawing.LineTo(new Point(segment[^1].X, plot.Bottom), true, false);
-            }
-            var top = Color.FromArgb(40, solid.Color.R, solid.Color.G, solid.Color.B);
-            var bottom = Color.FromArgb(0, solid.Color.R, solid.Color.G, solid.Color.B);
-            dc.DrawGeometry(new LinearGradientBrush(top, bottom, 90), null, geometry);
-            segment.Clear();
-        }
         foreach (var sample in points)
         {
             double? value = select(sample);
-            if (!value.HasValue) { Fill(); previous = null; continue; }
+            if (!value.HasValue) { previous = null; continue; }
             var point = new Point(plot.Right - (end - sample.Milliseconds) * plot.Width / DpsHistory.Duration,
                 plot.Bottom - value.Value * plot.Height / scale);
             if (previous.HasValue && sample.Milliseconds - lastTime <= 1000)
                 dc.DrawLine(pen, previous.Value, point);
-            else { Fill(); dc.DrawEllipse(brush, null, point, 2, 2); }
-            segment.Add(point);
+            else dc.DrawEllipse(brush, null, point, 2, 2);
             previous = point; lastTime = sample.Milliseconds;
         }
-        Fill();
     }
     private void Text(DrawingContext dc, string text, double x, double y)
         => dc.DrawText(new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,

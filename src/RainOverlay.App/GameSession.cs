@@ -6,53 +6,77 @@ using RainOverlay.Core;
 namespace RainOverlay.App;
 internal sealed class GameSession : IDisposable
 {
+    private readonly object gate = new();
     private ReadOnlyProcessMemory? memory;
     private Process? process;
-    private Telemetry? telemetry;
-    public bool Connected => memory != null;
-    public GameViewport? ForegroundViewport() => process == null ? null : GameViewport.Read(process.Id);
-
+    private SnapshotPump? pump;
+    private int processId;
+    private OverlaySnapshot stopped = OverlaySnapshot.Empty("Lecture arrêtée.");
+    public bool Connected => Volatile.Read(ref pump) != null;
+    public GameViewport? ForegroundViewport()
+    {
+        int id = Volatile.Read(ref processId);
+        return id == 0 ? null : GameViewport.Read(id);
+    }
     public OverlaySnapshot Connect()
     {
-        Dispose();
-        var found = new[] { "client", "mhf" }.SelectMany(Process.GetProcessesByName).ToArray();
-        if (found.Length != 1)
+        lock (gate)
         {
-            foreach (var p in found) p.Dispose();
-            return OverlaySnapshot.Empty(found.Length == 0 ? "Jeu absent. Aucune relance automatique."
-                : "Plusieurs clients détectés. Connexion refusée pour éviter toute ambiguïté.");
-        }
-        process = found[0];
-        try
-        {
-            memory = new ReadOnlyProcessMemory(process.Id);
-            long? engine = MemoryModuleResolver.FindRainHgeEngine(memory);
-            if (!engine.HasValue) { Dispose(); return OverlaySnapshot.Empty("Moteur non reconnu. Aucune lecture de données."); }
-            telemetry = new Telemetry(memory.Read, engine.Value);
-            return Poll();
-        }
-        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or OverflowException)
-        {
-            Dispose();
-            return OverlaySnapshot.Empty("Connexion refusée : " + ex.Message + " Aucun essai avec élévation.");
+            Disconnect("Lecture arrêtée.");
+            var found = new[] { "client", "mhf" }.SelectMany(Process.GetProcessesByName).ToArray();
+            if (found.Length != 1)
+            {
+                foreach (var candidate in found) candidate.Dispose();
+                return Disconnect(found.Length == 0 ? "Jeu absent. Aucune relance automatique."
+                    : "Plusieurs clients détectés. Connexion refusée pour éviter toute ambiguïté.");
+            }
+            process = found[0];
+            try
+            {
+                memory = new ReadOnlyProcessMemory(process.Id);
+                long? engine = MemoryModuleResolver.FindRainHgeEngine(memory);
+                if (!engine.HasValue) return Disconnect("Moteur non reconnu. Aucune lecture de données.");
+                var owner = memory;
+                var client = process;
+                var telemetry = new Telemetry(owner.Read, engine.Value);
+                Volatile.Write(ref processId, client.Id);
+                pump = new SnapshotPump(() =>
+                {
+                    lock (gate)
+                    {
+                        if (!ReferenceEquals(memory, owner)) return OverlaySnapshot.Empty("Session fermée.");
+                        if (client.HasExited) return Disconnect("Jeu fermé. Lecture arrêtée.");
+                        var snapshot = telemetry.Poll(Environment.TickCount64);
+                        if (snapshot.Status.StartsWith("Moteur inconnu", StringComparison.Ordinal))
+                            return Disconnect(snapshot.Status);
+                        return snapshot;
+                    }
+                }, ex =>
+                {
+                    lock (gate)
+                        if (ReferenceEquals(memory, owner)) Disconnect("Lecture interrompue : " + ex.Message);
+                });
+                return OverlaySnapshot.Empty("Signatures vérifiées · démarrage de la lecture seule…");
+            }
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or OverflowException)
+            {
+                return Disconnect("Connexion refusée : " + ex.Message + " Aucun essai avec élévation.");
+            }
         }
     }
-    public OverlaySnapshot Poll()
+    public OverlaySnapshot Poll() => Volatile.Read(ref pump)?.Latest ?? Volatile.Read(ref stopped);
+    // Caller holds gate. Queued workers recheck their session before touching memory.
+    private OverlaySnapshot Disconnect(string status)
     {
-        try
-        {
-            if (process == null || process.HasExited) { Dispose(); return OverlaySnapshot.Empty("Jeu fermé. Lecture arrêtée."); }
-            var snapshot = telemetry!.Poll(Environment.TickCount64);
-            if (snapshot.Status.StartsWith("Moteur inconnu", StringComparison.Ordinal)) Dispose();
-            return snapshot;
-        }
-        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or OverflowException)
-        {
-            Dispose(); return OverlaySnapshot.Empty("Lecture interrompue : " + ex.Message);
-        }
+        var old = pump;
+        Volatile.Write(ref pump, null);
+        old?.Dispose();
+        memory?.Dispose(); memory = null;
+        process?.Dispose(); process = null;
+        Volatile.Write(ref processId, 0);
+        var snapshot = OverlaySnapshot.Empty(status);
+        Volatile.Write(ref stopped, snapshot);
+        return snapshot;
     }
-    public void Dispose()
-    {
-        telemetry = null; memory?.Dispose(); memory = null; process?.Dispose(); process = null;
-    }
+    public void Dispose() { lock (gate) Disconnect("Lecture arrêtée."); }
 }

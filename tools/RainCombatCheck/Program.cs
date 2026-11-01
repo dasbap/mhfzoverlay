@@ -24,6 +24,7 @@ try
     using var writer = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read));
     var telemetry = new Telemetry(memory.Read, engine);
     var timer = Stopwatch.StartNew();
+    using var cadence = new PeriodicTimer(TimeSpan.FromMilliseconds(partsMode ? 50 : SnapshotPump.IntervalMilliseconds));
     Console.WriteLine(path);
     while (timer.ElapsedMilliseconds < 30000 && !clients[0].HasExited)
     {
@@ -38,7 +39,7 @@ try
             writer.WriteLine(JsonSerializer.Serialize(new { At = timer.ElapsedMilliseconds,
                 Status = "Research candidates; not validated part health", Candidates = candidates }));
             writer.Flush();
-            Thread.Sleep(50);
+            if (!await cadence.WaitForNextTickAsync()) break;
             continue;
         }
         var snapshot = telemetry.Poll(Environment.TickCount64);
@@ -59,7 +60,7 @@ try
         writer.WriteLine(JsonSerializer.Serialize(new { At = timer.ElapsedMilliseconds, Snapshot = snapshot, Evidence = evidence }));
         writer.Flush();
         if (snapshot.Status.StartsWith("Moteur inconnu", StringComparison.Ordinal)) break;
-        Thread.Sleep(50);
+        if (!await cadence.WaitForNextTickAsync()) break;
     }
     Console.WriteLine("Capture finished.");
 }

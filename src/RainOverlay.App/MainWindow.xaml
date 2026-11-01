@@ -16,7 +16,7 @@
        <TextBlock x:Name="DamageText" TextWrapping="Wrap" Margin="0,8" Visibility="Collapsed"/>
        <local:DpsChart x:Name="DamageChart" Height="85" Margin="0,4"/>
        <TextBlock x:Name="GraphLegend" TextWrapping="Wrap" FontSize="11"/>
-       <TextBlock x:Name="GraphHelp" Text="Total observé · courbes joueurs ≈ estimations · DPS sur 5 s" FontSize="10" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,6,0,0"/>
+       <TextBlock x:Name="GraphHelp" Text="Pertes de PV observées · DoT/équipe confirmés · non attribué · DPS sur 5 s" FontSize="10" TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,6,0,0"/>
       </StackPanel>
      </Border>
     </StackPanel>

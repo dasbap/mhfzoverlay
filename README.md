@@ -14,16 +14,23 @@ identifie l'application ; il ne corrige pas cette incompatibilité.
 - Noms issus du catalogue local de l'ancien overlay, résolus à partir de
   l'identifiant déjà validé. Aucun lecteur mémoire ou accès réseau supplémentaire.
 - Pertes de PV observées par monstre, total observé et DPS sur une fenêtre de 5 s.
+- Parties renseignées dans le catalogue d'origine : noms en petit sous les PV
+  globaux, sans maximum ni pourcentage déduit. Données indisponibles masquées.
 - Groupe et compagnons : identité d'emplacement, nom et résistances lorsqu'ils
-  sont lisibles et cohérents. Dégâts attribués et DPS individuels affichés comme
-  **estimations**, avec une catégorie non attribuée. Aucun partage proportionnel inventé.
+  sont lisibles et cohérents. **Aucune attribution estimée n'est affichée** :
+  sans preuve d'auteur, la perte de PV reste non attribuée et le DPS individuel
+  reste indisponible. Les noms et défenses élémentaires restent consultables.
+- Consommations Ice Age et explosions Tonfa reconnues par les lecteurs Rain
+  d'origine : canal DoT/équipe séparé, sans ajout de dégâts calculés au total.
+- Échantillonnage de combat séparé du rendu, période demandée de 10 ms ;
+  l'affichage reste réglable à 50/100 ms. L'intervalle effectif dépend des lectures.
 - HUD WPF transparent avec cartes compactes inspirées de HunterPie : PV du
-  monstre, lignes colorées des joueurs et graphique DPS sur 60 secondes.
-  Courbe blanche pour le total observé, courbes colorées en pointillés pour
-  les attributions estimées. Aucun widget sans données fiables n'est affiché.
-- Mode combat compact activé par défaut : noms et dégâts/DPS utiles sur une
-  ligne par membre, sans résistances ni mentions d'emplacement. Le panneau de
-  groupe et le graphique sont masqués avant les premiers dégâts observés.
+  monstre et graphique DPS sur 60 secondes. Courbes distinctes pour le total
+  observé, les effets collectifs confirmés et le non attribué.
+  Aucun widget sans données fiables n'est affiché.
+- Mode combat compact activé par défaut, sans résistances ni mentions
+  d'emplacement. Aucun panneau individuel estimé n'est affiché. Le graphique
+  reste masqué avant les premiers dégâts observés.
   Largeur du panneau : 320 px ; tracé du graphique : 85 px de haut.
   Le menu Affichage permet de revenir à une présentation plus large.
 - Onglet **Groupe** dans le menu : résistances feu, eau, foudre, glace et dragon
@@ -90,8 +97,8 @@ Voir `scripts/Build.ps1`. Le script restaure, lance uniquement les tests simulé
 puis compile une application Windows x86 autonome. Il ne lance ni jeu ni overlay.
 Le SDK .NET 10 est fixé dans `global.json`. La copie locale utilisée ici est
 `.tools\sdk10\dotnet.exe`, à fournir au paramètre `-Dotnet` du script.
-La version **0.1.9** utilise le dossier immuable
-`artifacts\versions\0.1.9\win-x86`. Chaque build conserve son manifeste, ses
+La version **0.1.14** utilise le dossier immuable
+`artifacts\versions\0.1.14\win-x86`. Chaque build conserve son manifeste, ses
 sources et ses résultats de tests. Les versions précédentes restent disponibles.
 Voir [les commandes de versionnement et de rétro-développement](docs/versioning.fr.md).
 Une application autonome WPF embarque le runtime, ce qui explique la taille du
