@@ -1,6 +1,8 @@
 # Versions locales et retour aux sources
 
 Les builds sont conservées sous `artifacts/versions/<version>/win-x86/`.
+Les résultats des premiers contrôles sont consignés dans
+[le rapport de vérification](versioning-verification.fr.md).
 L'exécutable garde le nom `RainOverlay.exe` ; le dossier identifie la version.
 Ce nom n'est pas une correction des incompatibilités Rain.
 

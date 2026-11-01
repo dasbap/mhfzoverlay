@@ -1,5 +1,8 @@
 # Vérifications du 31 octobre 2026
 
+Ce rapport concerne la build historique 0.1.2. Le versionnement et la build
+0.1.3 sont vérifiés dans [le rapport du 1er novembre](versioning-verification.fr.md).
+
 ## Résultat
 
 - **98 tests réussis, 0 échec, 0 ignoré**, en Release, cible .NET 10.
