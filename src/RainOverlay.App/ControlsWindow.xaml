@@ -52,9 +52,10 @@
      </StackPanel></Border>
      <Border Style="{StaticResource Section}"><StackPanel>
       <TextBlock Text="Widgets" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+      <CheckBox x:Name="CompactCheck" Content="Mode combat compact (recommandé)"/>
       <CheckBox x:Name="PartyCheck" Content="Afficher le groupe et les compagnons"/>
       <CheckBox x:Name="DamageCheck" Content="Afficher les dégâts et le graphique DPS"/>
-      <TextBlock Text="Les PV restent dans l'overlay. Les valeurs sans données fiables sont masquées, y compris en ville." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,8,0,0"/>
+      <TextBlock Text="Mode compact : seulement les noms et dégâts/DPS attribués. Aucun panneau vide avant les premiers dégâts. Les résistances et emplacements sont retirés du HUD." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,8,0,0"/>
      </StackPanel></Border>
      <Border Style="{StaticResource Section}"><StackPanel>
       <TextBlock Text="Dégâts flottants" FontSize="16" FontWeight="SemiBold"/>

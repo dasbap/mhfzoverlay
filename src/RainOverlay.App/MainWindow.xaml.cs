@@ -45,6 +45,7 @@ public partial class MainWindow : Window
         controls.IncompatibilityButton.Click += IncompatibilityClicked;
         controls.PartyCheck.Click += OptionsChanged;
         controls.DamageCheck.Click += OptionsChanged;
+        controls.CompactCheck.Click += OptionsChanged;
         controls.OpacitySlider.ValueChanged += OpacityChanged;
         controls.IntervalBox.SelectionChanged += IntervalChanged;
         controls.FloatingCheck.Click += FloatingOptionsChanged;
@@ -56,11 +57,13 @@ public partial class MainWindow : Window
         {
             if (!shuttingDown && !controls.IsVisible && editingLayout) { controls.LayoutCheck.IsChecked = false; SetLayoutEditing(false); }
         };
+        Width = settings.CompactCombat ? 320 : 490;
         Left = Math.Clamp(settings.Left, SystemParameters.VirtualScreenLeft,
             Math.Max(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenWidth - Width));
         Top = Math.Clamp(settings.Top, SystemParameters.VirtualScreenTop,
             Math.Max(SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenHeight - 100));
         PartyCheck.IsChecked = settings.ShowParty; DamageCheck.IsChecked = settings.ShowDamage;
+        controls.CompactCheck.IsChecked = settings.CompactCombat;
         OpacitySlider.Value = settings.Opacity;
         IntervalBox.SelectedIndex = settings.Interval >= 100 ? 1 : 0;
         controls.FloatingCheck.IsChecked = settings.ShowFloatingDamage;
@@ -162,6 +165,11 @@ public partial class MainWindow : Window
     private void Render(OverlaySnapshot next)
     {
         snapshot = next; StatusText.Text = next.Status;
+        Width = settings.CompactCombat ? 320 : 490;
+        DamageChart.Height = settings.CompactCombat ? 85 : 165;
+        GraphPanel.Padding = new Thickness(settings.CompactCombat ? 8 : 12);
+        GraphLegend.Visibility = settings.CompactCombat ? Visibility.Collapsed : Visibility.Visible;
+        GraphHelp.Visibility = settings.CompactCombat ? Visibility.Collapsed : Visibility.Visible;
         floatingFeed.Observe(next, Environment.TickCount64, settings.ShowFloatingDamage && viewport?.IsForeground == true);
         floatingWindow.Present(viewport, settings);
         GraphPanel.Background = UiTheme.HudBackground(settings.Opacity);
@@ -183,7 +191,7 @@ public partial class MainWindow : Window
                 var value = Label($"{percent:0.0} %", 11); value.HorizontalAlignment = HorizontalAlignment.Right;
                 panel.Children.Add(value);
             }
-            if (settings.ShowDamage)
+            if (settings.ShowDamage && !settings.CompactCombat && m.ObservedLoss > 0)
             {
                 var loss = Label($"Perte observée  {m.ObservedLoss:N0} PV" +
                     (m.LastLoss.HasValue ? $"     −{m.LastLoss:N0}" : ""), 11);
@@ -191,40 +199,54 @@ public partial class MainWindow : Window
             }
             if (m.Slot is >= 0 and < 4) healthCards[m.Slot] = Card(panel, UiTheme.Brush("HpBrush"));
         }
-        DamageText.Visibility = settings.ShowDamage && next.ObservedLoss.HasValue ? Visibility.Visible : Visibility.Collapsed;
-        DamageText.Text = next.ObservedLoss.HasValue
-            ? $"{next.ObservedLoss:N0} PV observés" +
-              (next.ObservedDps.HasValue ? $"     {next.ObservedDps:0.0} DPS" : "") +
-              (next.Unassigned.HasValue ? $"\nNon attribué / collectif  {next.Unassigned:N0} PV" : "")
+        DamageText.Visibility = CombatHudPolicy.ShowGraph(next, settings.ShowDamage) ? Visibility.Visible : Visibility.Collapsed;
+        DamageText.Text = next.ObservedLoss is > 0
+            ? $"{CombatHudPolicy.ValidDps(next.ObservedDps):0.#} DPS · {next.ObservedLoss:N0} PV observés" +
+              (!settings.CompactCombat && next.Unassigned is > 0 ? $"\nNon attribué / collectif  {next.Unassigned:N0} PV" : "")
             : "";
-        GraphPanel.Visibility = settings.ShowDamage && history.Points.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        GraphPanel.Visibility = CombatHudPolicy.ShowGraph(next, settings.ShowDamage) && history.Points.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         DamageChart.Update(history.Points);
         GraphLegend.Inlines.Clear();
         GraphLegend.Inlines.Add(new System.Windows.Documents.Run("Total observé (blanc)") { Foreground = UiTheme.Brush("TextBrush") });
         foreach (var p in next.Party.Where(p => p.Slot is >= 0 and < 4 && p.EstimatedDps.HasValue))
             GraphLegend.Inlines.Add(new System.Windows.Documents.Run($"  · {PartyName(p)} ≈") { Foreground = DpsChart.Colors[p.Slot] });
-        PartyPanel.Children.Clear(); PartyPanel.Visibility = settings.ShowParty && next.Party.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var p in next.Party)
+        var partyRows = CombatHudPolicy.PartyRows(next, settings.ShowParty, settings.ShowDamage, settings.CompactCombat);
+        PartyPanel.Children.Clear();
+        PartyPanel.Visibility = partyRows.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var compactRows = new StackPanel();
+        foreach (var p in partyRows)
         {
             var color = DpsChart.Colors[p.Slot];
-            var panel = new StackPanel();
-            var row = new DockPanel();
-            if (settings.ShowDamage && p.EstimatedDps.HasValue)
+            if (settings.CompactCombat)
             {
-                var rate = Label($"DPS ≈ {p.EstimatedDps:0.0}", 15); rate.FontWeight = FontWeights.SemiBold;
-                rate.Foreground = color; DockPanel.SetDock(rate, Dock.Right); row.Children.Add(rate);
+                var row = new Grid { Margin = new Thickness(0, 3, 0, 3) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var name = Label(PartyName(p), 12); name.Foreground = color; name.TextTrimming = TextTrimming.CharacterEllipsis;
+                name.TextWrapping = TextWrapping.NoWrap; name.Margin = new Thickness(0, 0, 8, 0); row.Children.Add(name);
+                var dps = CombatHudPolicy.ValidDps(p.EstimatedDps);
+                string metric = dps.HasValue ? $"≈ {dps:0.#} DPS" : "";
+                if (p.AttributedLoss is > 0) metric += (metric.Length > 0 ? "  ·  " : "") + $"≈ {p.AttributedLoss:N0} PV";
+                var value = Label(metric, 12); value.Margin = new Thickness(0); value.FontWeight = FontWeights.SemiBold;
+                value.Foreground = color; Grid.SetColumn(value, 1); row.Children.Add(value);
+                compactRows.Children.Add(row);
+                continue;
             }
-            row.Children.Add(Label(PartyName(p), 15)); panel.Children.Add(row);
-            var subtitle = Label($"{(p.Human ? "Joueur" : "Compagnon")} · emplacement {p.Slot + 1}" +
-                (settings.ShowDamage && p.AttributedLoss.HasValue ? $"     ≈ {p.AttributedLoss:N0} PV attribués" : ""), 11);
-            subtitle.Foreground = UiTheme.Brush("MutedTextBrush"); panel.Children.Add(subtitle);
-            if (settings.ShowDamage && p.AttributedLoss is long damage && next.ObservedLoss is > 0 && damage <= next.ObservedLoss)
-                panel.Children.Add(Meter((double)damage / next.ObservedLoss.Value, color));
-            if (p.Resistances != null)
-                panel.Children.Add(Label("Feu / eau / foudre / glace / dragon  " + string.Join(" / ", p.Resistances.Select(x => x.ToString("0.#"))), 10));
+            var panel = new StackPanel();
+            var line = new DockPanel();
+            if (settings.ShowDamage && CombatHudPolicy.ValidDps(p.EstimatedDps) is double rate)
+            {
+                var text = Label($"DPS ≈ {rate:0.#}", 15); text.Foreground = color;
+                DockPanel.SetDock(text, Dock.Right); line.Children.Add(text);
+            }
+            line.Children.Add(Label(PartyName(p), 15)); panel.Children.Add(line);
+            if (settings.ShowDamage && p.AttributedLoss is > 0) panel.Children.Add(Label($"≈ {p.AttributedLoss:N0} PV attribués", 11));
             PartyPanel.Children.Add(Card(panel, color));
         }
-        for (int slot = 0; slot < 4; slot++) hpWindows[slot].Present(healthCards[slot], editingLayout, settings.Opacity);
+        if (settings.CompactCombat && partyRows.Length > 0)
+            PartyPanel.Children.Add(new Border { Child = compactRows, Background = UiTheme.HudBackground(settings.Opacity),
+                CornerRadius = new CornerRadius(4), Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 0, 0, 5) });
+        for (int slot = 0; slot < 4; slot++) hpWindows[slot].Present(healthCards[slot], editingLayout, settings.Opacity, settings.CompactCombat);
         if (presentationReady) UpdateHudVisibility();
     }
     private void UpdateHudVisibility()
@@ -287,7 +309,8 @@ public partial class MainWindow : Window
     private void OptionsChanged(object sender, RoutedEventArgs e)
     {
         if (!ready) return;
-        settings = settings with { ShowParty = PartyCheck.IsChecked == true, ShowDamage = DamageCheck.IsChecked == true };
+        settings = settings with { ShowParty = PartyCheck.IsChecked == true, ShowDamage = DamageCheck.IsChecked == true,
+            CompactCombat = controls.CompactCheck.IsChecked == true };
         Render(snapshot); Save();
     }
     private void OpacityChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

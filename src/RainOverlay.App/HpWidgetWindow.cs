@@ -39,8 +39,9 @@ internal sealed class HpWidgetWindow : Window
         Top = Math.Clamp(position.Top, SystemParameters.VirtualScreenTop,
             Math.Max(SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 130));
     }
-    public void Present(UIElement? content, bool edit, double opacity)
+    public void Present(UIElement? content, bool edit, double opacity, bool compact)
     {
+        Width = compact ? 260 : 350;
         if (editing != edit)
         {
             editing = edit;
