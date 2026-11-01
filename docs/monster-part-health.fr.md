@@ -77,3 +77,12 @@ Le lecteur revalide les signatures, l'entité et son en-tête, compare le
 contexte avant/après et exige deux lectures identiques du bloc complet.
 Neuf tests simulés supplémentaires couvrent les refus et les valeurs brutes,
 pour un total de 171 tests réussis. La sonde compile sans avertissement.
+
+Le jalon de sources est archivé localement sous 0.1.11, depuis le commit
+propre `36666b8`. `scripts/Build.ps1` a validé les 171 tests simulés,
+14 contrôles de versionnement et l'audit statique, puis compilé l'application
+Windows autonome sans avertissement. SHA-256 de l'exécutable :
+`EBEF7FA9BF5B04D00F59CFDB8218BFD2698A25E56620E579B79B2E2CAA8E1660`.
+Cette archive ne fournit pas encore d'affichage de PV des parties. Elle n'a
+pas été lancée ; l'instance 0.1.10 déjà ouverte est conservée. Aucun push
+ni publication. Le journal brut reste local et hors Git.
