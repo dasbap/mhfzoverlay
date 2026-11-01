@@ -8,7 +8,7 @@ public sealed record WidgetPosition(double Left, double Top);
 public sealed record Settings(double Left = 60, double Top = 60, double Opacity = .92,
     bool ShowParty = true, bool ShowDamage = true, int Interval = 50,
     bool ShowFloatingDamage = true, double FloatingX = .62, double FloatingY = .42, double FloatingFontSize = 24,
-    WidgetPosition[]? MonsterPositions = null, bool CompactCombat = true)
+    WidgetPosition[]? MonsterPositions = null, bool CompactCombat = true, bool ShowMonsterParts = true)
 {
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; init; }
     internal static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RainOverlay");

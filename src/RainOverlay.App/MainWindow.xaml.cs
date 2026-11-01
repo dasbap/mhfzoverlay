@@ -45,6 +45,7 @@ public partial class MainWindow : Window
         controls.IncompatibilityButton.Click += IncompatibilityClicked;
         controls.PartyCheck.Click += OptionsChanged;
         controls.DamageCheck.Click += OptionsChanged;
+        controls.PartsCheck.Click += OptionsChanged;
         controls.CompactCheck.Click += OptionsChanged;
         controls.OpacitySlider.ValueChanged += OpacityChanged;
         controls.IntervalBox.SelectionChanged += IntervalChanged;
@@ -64,6 +65,7 @@ public partial class MainWindow : Window
             Math.Max(SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenHeight - 100));
         PartyCheck.IsChecked = settings.ShowParty; DamageCheck.IsChecked = settings.ShowDamage;
         controls.CompactCheck.IsChecked = settings.CompactCombat;
+        controls.PartsCheck.IsChecked = settings.ShowMonsterParts;
         OpacitySlider.Value = settings.Opacity;
         IntervalBox.SelectedIndex = settings.Interval >= 100 ? 1 : 0;
         controls.FloatingCheck.IsChecked = settings.ShowFloatingDamage;
@@ -198,6 +200,23 @@ public partial class MainWindow : Window
                     (m.LastLoss.HasValue ? $"     −{m.LastLoss:N0}" : ""), 11);
                 loss.Foreground = UiTheme.Brush("LossBrush"); panel.Children.Add(loss);
             }
+            if (settings.ShowMonsterParts && m.Parts.Length > 0)
+            {
+                var parts = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(0, 5, 0, 0) };
+                foreach (var part in m.Parts)
+                {
+                    var line = new DockPanel { Margin = new Thickness(0, 1, 10, 1) };
+                    var value = Label($"{part.Current:N0}", 11);
+                    value.FontWeight = FontWeights.SemiBold;
+                    DockPanel.SetDock(value, Dock.Right); line.Children.Add(value);
+                    var partName = Label(part.Name, 11);
+                    partName.Foreground = UiTheme.Brush("MutedTextBrush");
+                    partName.TextTrimming = TextTrimming.CharacterEllipsis;
+                    line.ToolTip = $"{part.Name} : {part.Current:N0} PV lus · maximum indisponible";
+                    line.Children.Add(partName); parts.Children.Add(line);
+                }
+                panel.Children.Add(parts);
+            }
             if (m.Slot is >= 0 and < 4) healthCards[m.Slot] = Card(panel, UiTheme.Brush("HpBrush"));
         }
         DamageText.Visibility = CombatHudPolicy.ShowGraph(next, settings.ShowDamage) ? Visibility.Visible : Visibility.Collapsed;
@@ -311,7 +330,7 @@ public partial class MainWindow : Window
     {
         if (!ready) return;
         settings = settings with { ShowParty = PartyCheck.IsChecked == true, ShowDamage = DamageCheck.IsChecked == true,
-            CompactCombat = controls.CompactCheck.IsChecked == true };
+            CompactCombat = controls.CompactCheck.IsChecked == true, ShowMonsterParts = controls.PartsCheck.IsChecked == true };
         Render(snapshot); Save();
     }
     private void OpacityChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

@@ -6,6 +6,7 @@ public sealed record MonsterReading(int Slot, int Id, long Entity, int Health,
     int? Maximum, long ObservedLoss, int? LastLoss)
 {
     public double? Percent => Maximum is > 0 && Health <= Maximum ? 100.0 * Health / Maximum : null;
+    public MonsterPartReading[] Parts { get; init; } = Array.Empty<MonsterPartReading>();
 }
 public sealed record PartyReading(int Slot, string Name, bool Human, float[]? Resistances,
     long? AttributedLoss, double? EstimatedDps);
@@ -114,7 +115,12 @@ public sealed class Telemetry
                 requireContributionEvidence: true);
             previous[slot] = (sample.Entity, id, health.HasConfirmedValue ? health.Value : sample.Health, total);
             if (health.HasConfirmedValue)
-                monsters.Add(new(slot, id, sample.Entity, health.Value, null, total, visibleLoss));
+                monsters.Add(new MonsterReading(slot, id, sample.Entity, health.Value, null, total, visibleLoss)
+                {
+                    Parts = MonsterPartHealth.Supported(id)
+                        ? MonsterPartHealth.From(MonsterPartHealthReader.Read(read, engine, slot), id, sample.Entity)
+                        : Array.Empty<MonsterPartReading>()
+                });
         }
         if (Context() != before) return Clear("Transition détectée — données invalidées.");
         // No validated max HP/status/projection reader: never derive max from first observed HP.
