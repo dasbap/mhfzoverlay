@@ -123,6 +123,7 @@ public sealed class ObservedHealthDamageTracker
         && double.IsFinite(questSeconds) && questSeconds > 0 ? this.Damage[actor] / questSeconds : 0;
 
     public void NewEncounter() => this.encounters.Clear();
+    public void ForgetEncounter(long entity, int monster) => this.encounters.Remove((entity, monster));
 
     public void Reset()
     {

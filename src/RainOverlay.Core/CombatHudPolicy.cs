@@ -16,8 +16,7 @@ public static class CombatHudPolicy
     {
         if (!showParty) return Array.Empty<PartyReading>();
         var valid = snapshot.Party.Where(p => p.Slot is >= 0 and < 4);
-        if (!compact) return valid.ToArray();
-        if (!showDamage || !HasDamage(snapshot)) return Array.Empty<PartyReading>();
-        return valid.Where(p => p.AttributedLoss is > 0 || ValidDps(p.EstimatedDps) is > 0).ToArray();
+        if (!compact) return valid.Select(p => p with { AttributedLoss = null, EstimatedDps = null }).ToArray();
+        return Array.Empty<PartyReading>();
     }
 }

@@ -27,11 +27,11 @@ public class DpsHistoryTests
     }
 
     [Fact]
-    public void KeepsEstimatedPlayersSeparateFromTheObservedTotal()
+    public void DoesNotPlotEstimatedPlayersAlongsideTheObservedTotal()
     {
         var history = new DpsHistory(); history.Observe(Sample(100, 20, 12), 0);
         var point = Assert.Single(history.Points);
-        Assert.Equal(20, point.Total); Assert.Equal(12, point.Players[1]); Assert.Null(point.Players[0]);
+        Assert.Equal(20, point.Total); Assert.All(point.Players, value => Assert.Null(value));
     }
 
     [Fact]

@@ -11,7 +11,8 @@ public sealed record MonsterReading(int Slot, int Id, long Entity, int Health,
 public sealed record PartyReading(int Slot, string Name, bool Human, float[]? Resistances,
     long? AttributedLoss, double? EstimatedDps);
 public sealed record OverlaySnapshot(string Status, MonsterReading[] Monsters, PartyReading[] Party,
-    long? ObservedLoss = null, double? ObservedDps = null, long? Unassigned = null)
+    long? ObservedLoss = null, double? ObservedDps = null, long? Unassigned = null,
+    long? TeamEffect = null, double? TeamEffectDps = null, double? UnassignedDps = null)
 {
     public static OverlaySnapshot Empty(string status) => new(status, Array.Empty<MonsterReading>(), Array.Empty<PartyReading>());
 }
@@ -23,6 +24,8 @@ public sealed class Telemetry
     private readonly long engine;
     private readonly Func<Func<long, int, byte[]?>, long, bool> validate;
     private readonly ObservedHealthDamageTracker tracker = new();
+    private readonly ObservedIceAgeDamage[] iceAge = Enumerable.Range(0, 4).Select(_ => new ObservedIceAgeDamage()).ToArray();
+    private readonly ObservedTonfaBlast[] tonfa = Enumerable.Range(0, 4).Select(_ => new ObservedTonfaBlast()).ToArray();
     private readonly Dictionary<int, (long Entity, int Id, int Health, long Total)> previous = new();
     private readonly Dictionary<int, (int Amount, long At)> lastLoss = new();
     private readonly string?[] knownRoster = new string?[4];
@@ -63,6 +66,13 @@ public sealed class Telemetry
     {
         tracker.NewEncounter(); previous.Clear(); lastLoss.Clear();
         foreach (var health in stable) health.Reset();
+        foreach (var effect in iceAge) effect.Reset();
+        foreach (var effect in tonfa) effect.Reset();
+    }
+    private void InvalidateMonster(int slot)
+    {
+        if (previous.Remove(slot, out var old)) tracker.ForgetEncounter(old.Entity, old.Id);
+        lastLoss.Remove(slot); stable[slot].Reset(); iceAge[slot].Reset(); tonfa[slot].Reset();
     }
     public OverlaySnapshot Poll(long milliseconds)
     {
@@ -88,6 +98,8 @@ public sealed class Telemetry
         rosterGap = missing;
         for (int i = 0; i < identities.Length; i++)
             if (identities[i] != null) knownRoster[i] = identities[i];
+        int? local = RainLocalActorReader.Read(read, engine);
+        bool requireContribution = RainAttributionPolicy.NeedsFreshCounters(members, local, rosterGap);
         var monsters = new List<MonsterReading>();
         for (int slot = 0; slot < 4; slot++)
         {
@@ -96,13 +108,21 @@ public sealed class Telemetry
             if (sample == null || RainLoadedMonsterReader.ReadId(read, engine, root, slot) != id)
             {
                 // A gap invalidates the baseline; never bridge unreadable frames.
-                if (previous.Remove(slot)) tracker.NewEncounter();
-                lastLoss.Remove(slot);
-                stable[slot].Reset();
+                InvalidateMonster(slot);
                 continue;
             }
             bool same = previous.TryGetValue(slot, out var prev) && prev.Entity == sample.Entity && prev.Id == id;
-            if (!same) { stable[slot].Reset(); lastLoss.Remove(slot); tracker.NewEncounter(); }
+            if (!same) InvalidateMonster(slot);
+            var deferredSample = RainIceAgeDamageReader.Read(read, engine, sample.Entity);
+            var tonfaSample = RainTonfaBlastReader.Read(read, engine, sample.Entity);
+            if (HgeMonsterHealthReader.Read(read, engine, root, slot) != sample.Health
+                || RainLoadedMonsterReader.ReadId(read, engine, root, slot) != id)
+            {
+                InvalidateMonster(slot);
+                continue;
+            }
+            var deferred = iceAge[slot].Observe(sample.Entity, sample.Health, deferredSample, milliseconds);
+            var blast = tonfa[slot].Observe(sample.Entity, sample.Health, tonfaSample, milliseconds);
             var health = stable[slot];
             health.Observe(sample.Health, milliseconds);
             int? loss = same && health.HasConfirmedValue && prev.Health > health.Value ? prev.Health - health.Value : null;
@@ -110,9 +130,13 @@ public sealed class Telemetry
             if (loss.HasValue) lastLoss[slot] = (loss.Value, milliseconds);
             int? visibleLoss = lastLoss.TryGetValue(slot, out var last) && milliseconds - last.At < 1000 ? last.Amount : null;
             // Keep native slots, no guessed local-player identity. Missing actor => unassigned.
-            int? actor = sample.Actor is int a && members[a] != null ? a : null;
+            int? source = deferred.Consumed ? deferred.NativeActor : sample.Actor;
+            int? actor = source is int a && a is >= 0 and < 4 && members[a] != null ? a : null;
             tracker.Observe(sample.Entity, id, sample.Health, actor, sample.Counters, milliseconds,
-                requireContributionEvidence: true);
+                requireContributionEvidence: requireContribution,
+                confirmedDeferredSource: deferred.NativeActor.HasValue && actor.HasValue,
+                confirmedTeamEffect: deferred.IsPeriodicDamage || blast.Confirmed,
+                confirmedTeamEffectAt: blast.Confirmed ? blast.DamageMilliseconds : deferred.DamageMilliseconds);
             previous[slot] = (sample.Entity, id, health.HasConfirmedValue ? health.Value : sample.Health, total);
             if (health.HasConfirmedValue)
                 monsters.Add(new MonsterReading(slot, id, sample.Entity, health.Value, null, total, visibleLoss)
@@ -124,13 +148,15 @@ public sealed class Telemetry
         }
         if (Context() != before) return Clear("Transition détectée — données invalidées.");
         // No validated max HP/status/projection reader: never derive max from first observed HP.
-        var rates = tracker.RecentDps(milliseconds);
+        var channels = ObservedDamageChannels.From(tracker, milliseconds);
         var party = members.Select((m, i) => m == null ? null : new PartyReading(i, m.Name, m.Human,
-            m.Resistances, tracker.Damage[i] > 0 ? tracker.Damage[i] : null,
-            tracker.Damage[i] > 0 ? rates[i] : null)).OfType<PartyReading>().ToArray();
+            m.Resistances, null, null)).OfType<PartyReading>().ToArray();
         return new("Lecture seule · historique partiel · attribution prudente", monsters.ToArray(), party,
-            monsters.Count > 0 ? tracker.OverallDamage : null,
-            monsters.Count > 0 ? rates.Sum() : null,
-            monsters.Count > 0 ? tracker.UnassignedDamage + tracker.TeamEffectDamage : null);
+            monsters.Count > 0 ? channels.Total : null,
+            monsters.Count > 0 ? channels.Dps : null,
+            monsters.Count > 0 ? channels.Unassigned : null,
+            monsters.Count > 0 ? channels.TeamEffect : null,
+            monsters.Count > 0 ? channels.TeamEffectDps : null,
+            monsters.Count > 0 ? channels.UnassignedDps : null);
     }
 }

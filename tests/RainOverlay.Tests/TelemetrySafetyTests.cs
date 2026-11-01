@@ -142,6 +142,37 @@ public class TelemetrySafetyTests
         Assert.Null(m.LastLoss); Assert.Equal(100, m.ObservedLoss);
     }
 
+    [Fact]
+    public void LiveCollectorRoutesConfirmedDeferredLossIntoTeamChannelExactlyOnce()
+    {
+        var f = new Fixture(); var telemetry = f.Telemetry();
+        telemetry.Poll(0); telemetry.Poll(30);
+        f.DeferredRaw = 13; telemetry.Poll(40);
+        f.Health = 994; telemetry.Poll(50);
+        f.DeferredRaw = 0; telemetry.Poll(60);
+        var snapshot = telemetry.Poll(80);
+        Assert.Equal(6L, snapshot.ObservedLoss);
+        Assert.Equal(6L, snapshot.TeamEffect);
+        Assert.Equal(0L, snapshot.Unassigned);
+        Assert.Equal(1.2, snapshot.TeamEffectDps!.Value, 8);
+        Assert.Equal(snapshot.ObservedDps, snapshot.TeamEffectDps);
+        Assert.Equal(6L, telemetry.Poll(90).TeamEffect);
+    }
+
+    [Fact]
+    public void LoadingInvalidatesPendingDeferredEvidence()
+    {
+        var f = new Fixture(); var telemetry = f.Telemetry();
+        telemetry.Poll(0); telemetry.Poll(30);
+        f.DeferredRaw = 13; telemetry.Poll(40);
+        f.Quest = 0; Assert.Empty(telemetry.Poll(50).Monsters);
+        f.Quest = 1; f.Health = 994; f.DeferredRaw = 0;
+        telemetry.Poll(60);
+        var snapshot = telemetry.Poll(90);
+        Assert.Equal(0L, snapshot.ObservedLoss);
+        Assert.Equal(0L, snapshot.TeamEffect);
+    }
+
     private sealed class Fixture
     {
         public const long Engine = 0x10000000, Entity = 0x30000000;
@@ -149,6 +180,7 @@ public class TelemetrySafetyTests
         public bool Valid = true, Available = true;
         public bool PartyAvailable = true;
         public string? PartyName;
+        public short DeferredRaw;
         public Telemetry Telemetry() => new(Read, Engine, (_, _) => Valid);
         public byte[]? Read(long a, int n)
         {
@@ -174,6 +206,8 @@ public class TelemetrySafetyTests
                 return header;
             }
             if (a == Entity + 12 || a == Engine + 0xEDB768E || a == Engine + 0x1A422C4) return new byte[2];
+            if (a == Entity + 0xD54) return BitConverter.GetBytes(DeferredRaw);
+            if (a == Entity + 0x89C) return BitConverter.GetBytes(0.5f);
             if (a == Entity + 0x624)
             {
                 ushort value = (ushort)(Health ^ 0xFFFF ^ ((Engine + 0x2D5EC0) & 0xFFFF));

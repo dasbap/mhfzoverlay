@@ -1,54 +1,75 @@
 [
     {
-        "File":  "HgeHealthDecoder.cs",
-        "SourceSHA256":  "89DEF3C5A761EB129A166C7E1A1909F377A034BF9AF666A3F21657B52EE647C4"
+        "value":  [
+                      {
+                          "File":  "HgeHealthDecoder.cs",
+                          "SourceSHA256":  "89DEF3C5A761EB129A166C7E1A1909F377A034BF9AF666A3F21657B52EE647C4"
+                      },
+                      {
+                          "File":  "HgeMonsterHealthReader.cs",
+                          "SourceSHA256":  "0B45ADDAFE6B7A597EBADF2DD27841A7AEBEC012AB70EA92C3699EAFE1CA7AE5"
+                      },
+                      {
+                          "File":  "MemoryModuleResolver.cs",
+                          "SourceSHA256":  "130E7C88062F3034A3D53BF0047892F9BB15484FABD28DFEB1FD8DAC2214655F"
+                      },
+                      {
+                          "File":  "MemoryReadGuard.cs",
+                          "SourceSHA256":  "6C6A3DD956C878D695BF50582ECE55BCB0C49A71DCE3857F8A2D20D9DA10A087"
+                      },
+                      {
+                          "File":  "ObservedDamageWindow.cs",
+                          "SourceSHA256":  "BC57DF21C2875B31745D1E76049A815BC99F369481FD920E54B43B72F2111F78"
+                      },
+                      {
+                          "File":  "ObservedHealthDamageTracker.cs",
+                          "SourceSHA256":  "870B76B89E9B892DEF89B8082493624D607AD6B679C983188EFC7AD773E0F094"
+                      },
+                      {
+                          "File":  "PartyDamagePublisher.cs",
+                          "SourceSHA256":  "92623C22C44CED09FFC4B05E7947437C55C70537FC9E2DA4FF4C6D7177DEC19A"
+                      },
+                      {
+                          "File":  "RainCompanionDamageReader.cs",
+                          "SourceSHA256":  "95002796EEA7B248EB911F8CCA450CAA97C60E385D3AF51D1DBEDF5D01E1401B"
+                      },
+                      {
+                          "File":  "RainHealthDamageReader.cs",
+                          "SourceSHA256":  "526C1005E358237ABDEF9656FBE9A496E5169D35D9DA7C043BDA3683818EC52D"
+                      },
+                      {
+                          "File":  "RainLoadedMonsterReader.cs",
+                          "SourceSHA256":  "786BE4E36E377697CA6EEB378355C8D0F94EFE5B37E6AFA9BA7127C9F97731A9"
+                      },
+                      {
+                          "File":  "RainPartyReader.cs",
+                          "SourceSHA256":  "9398147F3D8A896A5440D6490E4752533A4416638470A5D99471427A0FE4495A"
+                      },
+                      {
+                          "File":  "ReadOnlyProcessMemory.cs",
+                          "SourceSHA256":  "58E9005E4A15C30CA3655BAD78ECE2847941CF4D5661A342F0598258DD88109F"
+                      },
+                      {
+                          "File":  "StableHealthSample.cs",
+                          "SourceSHA256":  "98F0BE928B63334408C7A84E519EB220318BF6766B3AC2288DB5B9EF9DFD8A78"
+                      }
+                  ],
+        "Count":  13
     },
     {
-        "File":  "HgeMonsterHealthReader.cs",
-        "SourceSHA256":  "0B45ADDAFE6B7A597EBADF2DD27841A7AEBEC012AB70EA92C3699EAFE1CA7AE5"
+        "File":  "ObservedIceAgeDamage.cs",
+        "SourceSHA256":  "393DE9AAD10AC9D44E93000054745737266E396146CB389FD1F2B671DDAEB1FC"
     },
     {
-        "File":  "MemoryModuleResolver.cs",
-        "SourceSHA256":  "130E7C88062F3034A3D53BF0047892F9BB15484FABD28DFEB1FD8DAC2214655F"
+        "File":  "ObservedTonfaBlast.cs",
+        "SourceSHA256":  "0D3130E3C9B356C5F375340AC2E5084F11DC182928E7E21ACD477A98972AAD98"
     },
     {
-        "File":  "MemoryReadGuard.cs",
-        "SourceSHA256":  "6C6A3DD956C878D695BF50582ECE55BCB0C49A71DCE3857F8A2D20D9DA10A087"
+        "File":  "RainIceAgeDamageReader.cs",
+        "SourceSHA256":  "7C1D61DF494F4411B4096F2F8566A022BC515BA885A61E0A332F30AB69AD9B2E"
     },
     {
-        "File":  "ObservedDamageWindow.cs",
-        "SourceSHA256":  "BC57DF21C2875B31745D1E76049A815BC99F369481FD920E54B43B72F2111F78"
-    },
-    {
-        "File":  "ObservedHealthDamageTracker.cs",
-        "SourceSHA256":  "870B76B89E9B892DEF89B8082493624D607AD6B679C983188EFC7AD773E0F094"
-    },
-    {
-        "File":  "PartyDamagePublisher.cs",
-        "SourceSHA256":  "92623C22C44CED09FFC4B05E7947437C55C70537FC9E2DA4FF4C6D7177DEC19A"
-    },
-    {
-        "File":  "RainCompanionDamageReader.cs",
-        "SourceSHA256":  "95002796EEA7B248EB911F8CCA450CAA97C60E385D3AF51D1DBEDF5D01E1401B"
-    },
-    {
-        "File":  "RainHealthDamageReader.cs",
-        "SourceSHA256":  "526C1005E358237ABDEF9656FBE9A496E5169D35D9DA7C043BDA3683818EC52D"
-    },
-    {
-        "File":  "RainLoadedMonsterReader.cs",
-        "SourceSHA256":  "786BE4E36E377697CA6EEB378355C8D0F94EFE5B37E6AFA9BA7127C9F97731A9"
-    },
-    {
-        "File":  "RainPartyReader.cs",
-        "SourceSHA256":  "9398147F3D8A896A5440D6490E4752533A4416638470A5D99471427A0FE4495A"
-    },
-    {
-        "File":  "ReadOnlyProcessMemory.cs",
-        "SourceSHA256":  "58E9005E4A15C30CA3655BAD78ECE2847941CF4D5661A342F0598258DD88109F"
-    },
-    {
-        "File":  "StableHealthSample.cs",
-        "SourceSHA256":  "98F0BE928B63334408C7A84E519EB220318BF6766B3AC2288DB5B9EF9DFD8A78"
+        "File":  "RainTonfaBlastReader.cs",
+        "SourceSHA256":  "206590DD034761310DBF4C9671A6DC54C53D48296CDDE072A44707B548A25FC6"
     }
 ]
