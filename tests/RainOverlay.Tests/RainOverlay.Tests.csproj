@@ -2,6 +2,7 @@
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/RainOverlay.App/Settings.cs" Link="App/Settings.cs" />
+    <Compile Include="../../src/RainOverlay.App/CrashDiagnostics.cs" Link="App/CrashDiagnostics.cs" />
     <ProjectReference Include="../../src/RainOverlay.Core/RainOverlay.Core.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.9.0" />
     <PackageReference Include="xunit" Version="2.7.0" />

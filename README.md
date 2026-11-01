@@ -30,6 +30,8 @@ identifie l'application ; il ne corrige pas cette incompatibilité.
   arrêt, opacité, groupe, dégâts, fréquence et signalement d'incompatibilité.
 - Paramètres isolés : `%LOCALAPPDATA%\RainOverlay\settings-v1.json`.
 - Mutex propre à RainOverlay. Les autres overlays ne sont ni bloqués ni fermés.
+- En cas d'erreur, le dialogue affiche la cause profonde et indique le journal
+  complet sous `%LOCALAPPDATA%\RainOverlay\crash-*.log` (aucun envoi réseau).
 
 ## Limites explicites
 
@@ -69,8 +71,8 @@ Voir `scripts/Build.ps1`. Le script restaure, lance uniquement les tests simulé
 puis compile une application Windows x86 autonome. Il ne lance ni jeu ni overlay.
 Le SDK .NET 10 est fixé dans `global.json`. La copie locale utilisée ici est
 `.tools\sdk10\dotnet.exe`, à fournir au paramètre `-Dotnet` du script.
-La version **0.1.3** utilise désormais le dossier immuable
-`artifacts\versions\0.1.3\win-x86`. Chaque build conserve son manifeste, ses
+La version **0.1.4** utilise le dossier immuable
+`artifacts\versions\0.1.4\win-x86`. Chaque build conserve son manifeste, ses
 sources et ses résultats de tests. Les versions précédentes restent disponibles.
 Voir [les commandes de versionnement et de rétro-développement](docs/versioning.fr.md).
 Une application autonome WPF embarque le runtime, ce qui explique la taille du

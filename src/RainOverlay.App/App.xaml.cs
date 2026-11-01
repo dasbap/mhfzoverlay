@@ -13,8 +13,12 @@ public partial class App : Application
         if (!owns) { MessageBox.Show("RainOverlay est déjà ouvert."); Shutdown(); return; }
         DispatcherUnhandledException += (_, args) =>
         {
-            MessageBox.Show("Erreur de l'overlay. Fermeture sans relance automatique.\n" + args.Exception.Message);
             args.Handled = true;
+            string? log = CrashDiagnostics.TryWrite(args.Exception, BuildInfo.FullVersion);
+            MessageBox.Show($"Erreur de RainOverlay {BuildInfo.Version}. Fermeture sans relance automatique.\n\n" +
+                CrashDiagnostics.Summary(args.Exception) +
+                (log == null ? "\n\nLe journal n'a pas pu être enregistré." : $"\n\nDiagnostic complet : {log}"),
+                "RainOverlay — Erreur", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         };
         base.OnStartup(e);

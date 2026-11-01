@@ -26,6 +26,15 @@ n'interrompt pas la lecture. Fermer le HUD libère la session et ferme le menu.
 Les panneaux sans données sont repliés, sans texte de remplacement. En ville,
 seule la petite poignée d'accès au menu reste visible.
 
+Le rattachement `Owner` des deux fenêtres secondaires est différé à l'événement
+`Loaded` de la fenêtre principale. Le constructeur ne lui attribue plus de
+fenêtres possédées avant son affichage : WPF refuse un propriétaire non encore
+affiché, comme le précise sa
+[documentation](https://learn.microsoft.com/en-us/dotnet/api/system.windows.window.owner).
+En cas d'échec de construction XAML, `CrashDiagnostics` conserve la chaîne des
+exceptions et la pile dans un journal local ; le dialogue présente la cause
+profonde, plutôt que le seul message du conteneur XAML.
+
 `DpsHistory` conserve au plus 241 échantillons, un toutes les 250 ms sur 60 s.
 L'absence de données efface l'historique sans ajouter de zéros. `DpsChart` dessine
 les courbes en WPF : total observé blanc, joueurs estimés colorés en pointillés,

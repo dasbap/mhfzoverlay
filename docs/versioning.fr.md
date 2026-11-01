@@ -49,6 +49,7 @@ des exécutables et des archives source disponibles.
 | 0.1.1 | HUD, graphique DPS et menu séparé | `v0.1.1` |
 | 0.1.2 | Dégâts flottants discrets | `v0.1.2` |
 | 0.1.3 | Archives immuables et traçabilité des builds | `v0.1.3` |
+| 0.1.4 | Correction du démarrage WPF et diagnostic des exceptions | `v0.1.4` |
 
 Les trois anciennes builds ont été copiées, sans modification, depuis
 `artifacts/win-x86`, `artifacts/win-x86-ui` et `artifacts/win-x86-floating`.

@@ -30,8 +30,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         AppVersionLabel.Text = $"RAIN {BuildInfo.Version}";
         Title = $"RainOverlay {BuildInfo.Version}";
-        floatingWindow = new FloatingDamageWindow(floatingFeed) { Owner = this };
-        controls.Owner = this;
+        floatingWindow = new FloatingDamageWindow(floatingFeed);
+        // WPF rejects an Owner whose native window has not yet been shown.
+        // Loaded occurs after the main window has a valid presentation source.
+        Loaded += AttachOwnedWindows;
         controls.ConnectButton.Click += ConnectClicked;
         controls.StopButton.Click += StopClicked;
         controls.IncompatibilityButton.Click += IncompatibilityClicked;
@@ -58,6 +60,12 @@ public partial class MainWindow : Window
         Render(snapshot);
         Closed += (_, _) => { generation++; stop.Cancel(); lock (session) session.Dispose(); floatingWindow.Close(); Save(); controls.Shutdown(); };
         _ = SampleLoop();
+    }
+    private void AttachOwnedWindows(object sender, RoutedEventArgs e)
+    {
+        Loaded -= AttachOwnedWindows;
+        controls.Owner = this;
+        floatingWindow.Owner = this;
     }
     private async Task SampleLoop()
     {
