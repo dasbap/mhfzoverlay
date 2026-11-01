@@ -51,6 +51,7 @@ des exécutables et des archives source disponibles.
 | 0.1.3 | Archives immuables et traçabilité des builds | `v0.1.3` |
 | 0.1.4 | Correction du démarrage WPF et diagnostic des exceptions | `v0.1.4` |
 | 0.1.5 | Contrastes du menu, du HUD et des contrôles | `v0.1.5` |
+| 0.1.6 | Déplacement des PV, préférences durables et menu entièrement masqué | `v0.1.6` |
 
 Les trois anciennes builds ont été copiées, sans modification, depuis
 `artifacts/win-x86`, `artifacts/win-x86-ui` et `artifacts/win-x86-floating`.

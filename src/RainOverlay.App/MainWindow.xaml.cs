@@ -12,6 +12,11 @@ public partial class MainWindow : Window
     private readonly DpsHistory history = new();
     private readonly FloatingDamageFeed floatingFeed = new();
     private readonly FloatingDamageWindow floatingWindow;
+    private readonly HpWidgetWindow[] hpWindows;
+    private TrayMenu? tray;
+    private bool editingLayout;
+    private bool shuttingDown;
+    private bool presentationReady;
     private GameViewport? viewport;
     private Button ConnectButton => controls.ConnectButton;
     private CheckBox PartyCheck => controls.PartyCheck;
@@ -28,9 +33,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        AppVersionLabel.Text = $"RAIN {BuildInfo.Version}";
         Title = $"RainOverlay {BuildInfo.Version}";
         floatingWindow = new FloatingDamageWindow(floatingFeed);
+        hpWindows = Enumerable.Range(0, 4).Select(i => new HpWidgetWindow(i, settings.MonsterPositions![i], HpMoved)).ToArray();
+        SourceInitialized += (_, _) => WindowInput.Configure(this, false);
         // WPF rejects an Owner whose native window has not yet been shown.
         // Loaded occurs after the main window has a valid presentation source.
         Loaded += AttachOwnedWindows;
@@ -45,6 +51,11 @@ public partial class MainWindow : Window
         controls.FloatingXSlider.ValueChanged += FloatingOptionsChanged;
         controls.FloatingYSlider.ValueChanged += FloatingOptionsChanged;
         controls.FloatingSizeSlider.ValueChanged += FloatingOptionsChanged;
+        controls.LayoutCheck.Click += LayoutChanged;
+        controls.IsVisibleChanged += (_, _) =>
+        {
+            if (!shuttingDown && !controls.IsVisible && editingLayout) { controls.LayoutCheck.IsChecked = false; SetLayoutEditing(false); }
+        };
         Left = Math.Clamp(settings.Left, SystemParameters.VirtualScreenLeft,
             Math.Max(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenWidth - Width));
         Top = Math.Clamp(settings.Top, SystemParameters.VirtualScreenTop,
@@ -58,7 +69,13 @@ public partial class MainWindow : Window
         controls.FloatingSizeSlider.Value = settings.FloatingFontSize;
         ready = true;
         Render(snapshot);
-        Closed += (_, _) => { generation++; stop.Cancel(); lock (session) session.Dispose(); floatingWindow.Close(); Save(); controls.Shutdown(); };
+        Closing += (_, _) => shuttingDown = true;
+        Closed += (_, _) =>
+        {
+            generation++; stop.Cancel(); lock (session) session.Dispose(); floatingWindow.Close();
+            foreach (var widget in hpWindows) widget.Close();
+            Save(); tray?.Dispose(); controls.Shutdown();
+        };
         _ = SampleLoop();
     }
     private void AttachOwnedWindows(object sender, RoutedEventArgs e)
@@ -66,6 +83,14 @@ public partial class MainWindow : Window
         Loaded -= AttachOwnedWindows;
         controls.Owner = this;
         floatingWindow.Owner = this;
+        foreach (var widget in hpWindows) widget.Owner = this;
+        presentationReady = true;
+        tray = new TrayMenu(() => Dispatcher.Invoke(OpenMenu), () => Dispatcher.Invoke(() =>
+        {
+            OpenMenu(); controls.LayoutCheck.IsChecked = true; SetLayoutEditing(true);
+        }), () => Dispatcher.Invoke(Close));
+        UpdateHudVisibility();
+        OpenMenu();
     }
     private async Task SampleLoop()
     {
@@ -139,11 +164,9 @@ public partial class MainWindow : Window
         snapshot = next; StatusText.Text = next.Status;
         floatingFeed.Observe(next, Environment.TickCount64, settings.ShowFloatingDamage && viewport?.IsForeground == true);
         floatingWindow.Present(viewport, settings);
-        HeaderPanel.Background = UiTheme.HudBackground(settings.Opacity);
         GraphPanel.Background = UiTheme.HudBackground(settings.Opacity);
         history.Observe(next, Environment.TickCount64);
-        MonsterPanel.Children.Clear();
-        MonsterPanel.Visibility = next.Monsters.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var healthCards = new UIElement?[4];
         foreach (var m in next.Monsters)
         {
             var panel = new StackPanel();
@@ -166,7 +189,7 @@ public partial class MainWindow : Window
                     (m.LastLoss.HasValue ? $"     −{m.LastLoss:N0}" : ""), 11);
                 loss.Foreground = UiTheme.Brush("LossBrush"); panel.Children.Add(loss);
             }
-            MonsterPanel.Children.Add(Card(panel, UiTheme.Brush("HpBrush")));
+            if (m.Slot is >= 0 and < 4) healthCards[m.Slot] = Card(panel, UiTheme.Brush("HpBrush"));
         }
         DamageText.Visibility = settings.ShowDamage && next.ObservedLoss.HasValue ? Visibility.Visible : Visibility.Collapsed;
         DamageText.Text = next.ObservedLoss.HasValue
@@ -201,6 +224,34 @@ public partial class MainWindow : Window
                 panel.Children.Add(Label("Feu / eau / foudre / glace / dragon  " + string.Join(" / ", p.Resistances.Select(x => x.ToString("0.#"))), 10));
             PartyPanel.Children.Add(Card(panel, color));
         }
+        for (int slot = 0; slot < 4; slot++) hpWindows[slot].Present(healthCards[slot], editingLayout, settings.Opacity);
+        if (presentationReady) UpdateHudVisibility();
+    }
+    private void UpdateHudVisibility()
+    {
+        bool hasData = GraphPanel.Visibility == Visibility.Visible || PartyPanel.Visibility == Visibility.Visible;
+        if (hasData && !IsVisible) Show();
+        else if (!hasData && IsVisible) Hide();
+    }
+    private void HpMoved(int slot, WidgetPosition position)
+    {
+        var positions = (WidgetPosition[])settings.MonsterPositions!.Clone();
+        positions[slot] = position;
+        settings = settings with { MonsterPositions = positions };
+        controls.LayoutSaveText.Text = Save() ? $"Position PV {slot + 1} enregistrée." : "Position non enregistrée : vérifier le message dans Général.";
+    }
+    private void LayoutChanged(object sender, RoutedEventArgs e) => SetLayoutEditing(controls.LayoutCheck.IsChecked == true);
+    private void SetLayoutEditing(bool edit)
+    {
+        editingLayout = edit;
+        if (new System.Windows.Interop.WindowInteropHelper(this).Handle != IntPtr.Zero) WindowInput.Configure(this, edit);
+        Render(snapshot);
+    }
+    private void OpenMenu()
+    {
+        if (!controls.IsVisible) controls.Show();
+        controls.WindowState = WindowState.Normal;
+        controls.Activate();
     }
     private static string PartyName(PartyReading party) => party.Name.EndsWith("(nom indisponible)", StringComparison.Ordinal)
         ? $"Emplacement {party.Slot + 1}" : party.Name;
@@ -223,8 +274,9 @@ public partial class MainWindow : Window
     { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 3) };
     private void DragHeader(object sender, MouseButtonEventArgs e)
     {
+        if (!editingLayout) return;
         if (e.OriginalSource is System.Windows.Controls.Primitives.ButtonBase) return;
-        if (e.LeftButton == MouseButtonState.Pressed) DragMove();
+        if (e.LeftButton == MouseButtonState.Pressed) { DragMove(); Save(); }
     }
     private void CloseClicked(object sender, RoutedEventArgs e) => Close();
     private void MenuClicked(object sender, RoutedEventArgs e)
@@ -256,11 +308,11 @@ public partial class MainWindow : Window
         if (!ready) return;
         settings = settings with { Interval = IntervalBox.SelectedIndex == 1 ? 100 : 50 }; Save();
     }
-    private void Save()
+    private bool Save()
     {
         settings = settings with { Left = Left, Top = Top };
-        try { settings.Save(); }
+        try { settings.Save(BuildInfo.Version); return true; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { StatusText.Text = "Paramètres non enregistrés : " + ex.Message; }
+        { StatusText.Text = "Paramètres non enregistrés : " + ex.Message; return false; }
     }
 }

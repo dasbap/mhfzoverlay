@@ -27,17 +27,7 @@ internal sealed class FloatingDamageWindow : Window
         Topmost = true; ShowActivated = false; ShowInTaskbar = false; Focusable = false;
         IsHitTestVisible = false;
         layer = new DamageLayer(); Content = layer;
-        SourceInitialized += (_, _) =>
-        {
-            // This handle belongs exclusively to THIS WPF window, never to the game.
-            IntPtr ownWindow = new WindowInteropHelper(this).Handle;
-            const int extendedStyle = -20, transparent = 0x20, toolWindow = 0x80, noActivate = 0x08000000;
-            int style = GetWindowLong(ownWindow, extendedStyle);
-            Marshal.SetLastPInvokeError(0);
-            int oldStyle = SetWindowLong(ownWindow, extendedStyle, style | transparent | toolWindow | noActivate);
-            int error = Marshal.GetLastPInvokeError();
-            if (oldStyle == 0 && error != 0) throw new Win32Exception(error);
-        };
+        SourceInitialized += (_, _) => WindowInput.Configure(this, false);
         timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(25) };
         timer.Tick += (_, _) => Frame();
         Closed += (_, _) => { timer.Stop(); feed.Clear(); };
@@ -77,11 +67,6 @@ internal sealed class FloatingDamageWindow : Window
         layer.Update(Array.Empty<FloatingDamage>(), settings.FloatingFontSize, Environment.TickCount64);
         // Keep baselines when animations finish, avoiding skipped/doubled next hits.
     }
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
-    private static extern int GetWindowLong(IntPtr ownWindow, int index);
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
-    private static extern int SetWindowLong(IntPtr ownWindow, int index, int style);
-
     private sealed class DamageLayer : FrameworkElement
     {
         private IReadOnlyList<FloatingDamage> values = Array.Empty<FloatingDamage>();

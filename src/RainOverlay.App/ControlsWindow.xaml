@@ -21,7 +21,7 @@
    <TextBlock Text="RainOverlay" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
    <TextBlock x:Name="BuildVersionLabel" Text="Configuration" Foreground="{DynamicResource AccentBrush}" Margin="0,3,0,0"/>
   </StackPanel>
-  <TextBlock DockPanel.Dock="Bottom" Text="Le menu contrôle l'overlay. Le fermer laisse les widgets actifs." Foreground="{DynamicResource MutedTextBrush}" FontSize="11" Margin="0,14,0,0"/>
+  <TextBlock DockPanel.Dock="Bottom" Text="Fermer ou réduire masque le menu. Pour le rouvrir : icône RainOverlay dans la zone de notification." Foreground="{DynamicResource MutedTextBrush}" FontSize="11" Margin="0,14,0,0" TextWrapping="Wrap"/>
   <TabControl Background="Transparent" BorderThickness="0" Padding="0,18,0,0">
    <TabItem Header="Général">
     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
@@ -44,6 +44,12 @@
    </TabItem>
    <TabItem Header="Affichage">
     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+     <Border Style="{StaticResource Section}"><StackPanel>
+      <TextBlock Text="Position des barres de vie" FontSize="17" FontWeight="SemiBold"/>
+      <CheckBox x:Name="LayoutCheck" Content="Déplacer les barres de PV par glisser-déposer"/>
+      <TextBlock Text="Faites glisser chaque barre à l'écran, puis désactivez ce mode. Sans monstre, seuls les repères de placement apparaissent pendant l'édition." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}"/>
+      <TextBlock x:Name="LayoutSaveText" Text="Positions enregistrées automatiquement à chaque déplacement." Foreground="{DynamicResource AccentBrush}" Margin="0,10,0,0" TextWrapping="Wrap"/>
+     </StackPanel></Border>
      <Border Style="{StaticResource Section}"><StackPanel>
       <TextBlock Text="Widgets" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
       <CheckBox x:Name="PartyCheck" Content="Afficher le groupe et les compagnons"/>

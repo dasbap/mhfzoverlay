@@ -24,11 +24,17 @@ identifie l'application ; il ne corrige pas cette incompatibilité.
   observées rapprochées sont regroupées pendant 120 ms, sans doublon.
   Ils apparaissent seulement quand le jeu connecté est au premier plan.
   Le menu Affichage permet de les désactiver et de régler position et taille.
-- Menu dans une fenêtre séparée, fermé par défaut, avec palette Catppuccin et
-  onglets inspirés de l'ancien overlay : Général, Affichage, Compatibilité.
+- Menu dans une fenêtre séparée, avec onglets Général, Affichage, Compatibilité.
+  Fermer ou réduire masque tout le menu, sans bandeau permanent « RAIN / Menu ».
+  Un clic sur l'icône RainOverlay dans la zone de notification le rouvre.
   Fermer le menu laisse le HUD et la lecture actifs. Contrôles de connexion,
   arrêt, opacité, groupe, dégâts, fréquence et signalement d'incompatibilité.
-- Paramètres isolés : `%LOCALAPPDATA%\RainOverlay\settings-v1.json`.
+- Chaque widget PV peut être déplacé indépendamment depuis le mode édition
+  du menu Affichage. Les positions sont enregistrées après glisser-déposer.
+  Sans données, des repères de placement apparaissent seulement en mode édition.
+- Paramètres isolés sous `%LOCALAPPDATA%\RainOverlay`, communs aux versions,
+  avec sauvegardes et protection des champs inconnus lors d'un retour en arrière.
+  Voir [le déplacement et la persistance](docs/layout-and-settings.fr.md).
 - Mutex propre à RainOverlay. Les autres overlays ne sont ni bloqués ni fermés.
 - En cas d'erreur, le dialogue affiche la cause profonde et indique le journal
   complet sous `%LOCALAPPDATA%\RainOverlay\crash-*.log` (aucun envoi réseau).
@@ -74,8 +80,8 @@ Voir `scripts/Build.ps1`. Le script restaure, lance uniquement les tests simulé
 puis compile une application Windows x86 autonome. Il ne lance ni jeu ni overlay.
 Le SDK .NET 10 est fixé dans `global.json`. La copie locale utilisée ici est
 `.tools\sdk10\dotnet.exe`, à fournir au paramètre `-Dotnet` du script.
-La version **0.1.5** utilise le dossier immuable
-`artifacts\versions\0.1.5\win-x86`. Chaque build conserve son manifeste, ses
+La version **0.1.6** utilise le dossier immuable
+`artifacts\versions\0.1.6\win-x86`. Chaque build conserve son manifeste, ses
 sources et ses résultats de tests. Les versions précédentes restent disponibles.
 Voir [les commandes de versionnement et de rétro-développement](docs/versioning.fr.md).
 Une application autonome WPF embarque le runtime, ce qui explique la taille du
