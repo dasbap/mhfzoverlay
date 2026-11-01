@@ -110,3 +110,13 @@ direct. La fréquence effective, les cas d'effets réels et l'acceptation d'une
 lecture permanente par Rain restent à vérifier sur demande explicite.
 Le projet original, les anciennes archives et l'instance en cours restent
 intacts. Aucun push ni publication.
+
+`scripts/Build.ps1` a validé **252 tests simulés**, 14 contrôles de
+versionnement et l'audit statique, puis compilé Windows x86 autonome sans
+avertissement depuis le commit propre `f7dac00`. Archive immuable :
+`artifacts/versions/0.1.14/win-x86`, avec sources, résultats et manifeste.
+SHA-256 de l'exécutable :
+`253D4A58DC704FAD02E3020A3CAF3E98CE02E8727377483732A911D87216454A`.
+La sonde de diagnostic mise à jour compile séparément sans avertissement ;
+elle n'a pas été lancée. Les nouveaux chemins et leur fréquence effective
+restent à vérifier en direct sur demande de l'utilisateur.
