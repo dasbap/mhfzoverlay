@@ -86,3 +86,55 @@ Windows autonome sans avertissement. SHA-256 de l'exécutable :
 Cette archive ne fournit pas encore d'affichage de PV des parties. Elle n'a
 pas été lancée ; l'instance 0.1.10 déjà ouverte est conservée. Aucun push
 ni publication. Le journal brut reste local et hors Git.
+
+## Nouveau relevé avec variation observée
+
+À la demande « re check », un relevé supplémentaire de 30 secondes a été
+effectué sans changer la sonde ni l'overlay. Fichier local :
+`parts-20261101-200639-3ee7ddafe67a40c182a72c6a4a754925.jsonl`.
+479 itérations, 479 candidats cohérents pour le même Plesioth, emplacement
+zéro, entité `259244592`.
+
+À 27 558 ms, entre deux itérations espacées de 62 ms, les PV globaux passent
+de 17 867 à 17 785. Le premier mot candidat passe simultanément de 1 011
+à 929 : les deux baisses valent 82. Les neuf autres mots sont inchangés.
+L'utilisateur avait indiqué viser la tête ; le journal ne prouve pas à lui
+seul l'emplacement anatomique réellement touché ni l'auteur du coup.
+
+C'est une première corrélation dynamique compatible avec un compteur de
+partie. Ce n'est pas une validation de maximum, de casse, de sectionnement
+ou de correspondance anatomique. Notamment, 1 011 est supérieur au 1 000
+observé initialement : ces mesures ne doivent pas servir à reconstruire un
+maximum à partir de la première valeur. Les compteurs peuvent avoir des
+réinitialisations, des multiplicateurs ou une autre sémantique à confirmer.
+
+Le dernier relevé de confirmation, limité à 30 secondes, est conservé dans
+`parts-20261101-200738-04e9a7167fe545b3b16cdfe304757976.jsonl`.
+Il contient 478 itérations et 478 candidats cohérents pour la même entité,
+avec une baisse des PV globaux de 16 709 à 16 284 (425).
+
+| Instant relatif | Baisse PV globaux | Compteur candidat modifié | Baisse du compteur |
+| --- | ---: | --- | ---: |
+| 1 790 ms | 17 | 3 | 17 |
+| 2 729 ms | 35 | 3 | 35 |
+| 2 853 ms | 5 | 3 | 5 |
+| 4 928 ms | 98 | 7 | 147 |
+| 5 554 ms | 17 | 1 | 17 |
+| 5 617 ms | 10 | 1 | 10 |
+| 18 728 ms | 78 | 1 | 78 |
+| 21 986 ms | 81 | 7 | 122 |
+| 23 300 ms | 84 | 1 | 84 |
+
+Les numéros sont des indices de recherche de 1 à 10, sans nom anatomique
+attribué. Les compteurs 1, 3 et 7 terminent respectivement à 341, 537 et
+6 171. Aucun maximum ni état de casse n'est déduit. Les neuf événements
+montrent des diminutions cohérentes avec les coups ; les écarts du compteur
+7 excluent l'hypothèse d'un simple duplicata des dégâts globaux pour tous
+les compteurs. Ils ne suffisent pas à établir une formule universelle.
+Les attaques des compagnons et les impacts anatomiques ne sont pas isolés.
+
+Cette confirmation utilise la sonde déjà compilée et testée ; aucune source
+exécutable ni interface n'est modifiée par ces nouveaux relevés. La capture
+est terminée, aucun autre relevé n'est lancé automatiquement. Le moteur est
+resté reconnu ; aucune incompatibilité n'a été observée par la sonde pendant
+ces deux captures. L'acceptation permanente par Rain reste non garantie.
