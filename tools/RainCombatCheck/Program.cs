@@ -1,0 +1,58 @@
+using System.Diagnostics;
+using System.Text.Json;
+using MHFZ_Overlay.Services.Memory;
+using RainOverlay.Core;
+
+// Explicit, bounded diagnostic. Never started by the overlay.
+if (args.Length != 1 || args[0] != "--capture-30s")
+{
+    Console.WriteLine("Explicit live capture: --capture-30s (read only, 30 seconds)");
+    return;
+}
+var clients = new[] { "client", "mhf" }.SelectMany(Process.GetProcessesByName).ToArray();
+try
+{
+    if (clients.Length != 1) throw new InvalidOperationException("Expected exactly one game client.");
+    using var memory = new ReadOnlyProcessMemory(clients[0].Id);
+    var engine = MemoryModuleResolver.FindRainHgeEngine(memory)
+        ?? throw new InvalidOperationException("Engine signatures not recognized. No gameplay reads.");
+    var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RainOverlay", "diagnostics");
+    Directory.CreateDirectory(folder);
+    var path = Path.Combine(folder, $"combat-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.jsonl");
+    using var writer = new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read));
+    var telemetry = new Telemetry(memory.Read, engine);
+    var timer = Stopwatch.StartNew();
+    Console.WriteLine(path);
+    while (timer.ElapsedMilliseconds < 30000 && !clients[0].HasExited)
+    {
+        var snapshot = telemetry.Poll(Environment.TickCount64);
+        var evidence = new List<object>();
+        if (snapshot.Monsters.Length > 0 && MemoryModuleResolver.IsKnownHgeEngine(memory.Read, engine))
+        {
+            var road = memory.Read(engine + 0xDCD4490, 1);
+            if (road != null)
+                foreach (var monster in snapshot.Monsters)
+                {
+                    var raw = RainHealthDamageReader.Read(memory.Read, engine,
+                        road[0] > 0 ? 0xE37DF18 : 0xE37DD38, monster.Slot);
+                    // A later read is diagnostic evidence, not the source of the preceding snapshot.
+                    if (raw != null && raw.Entity == monster.Entity)
+                        evidence.Add(new { monster.Slot, Sample = raw });
+                }
+        }
+        writer.WriteLine(JsonSerializer.Serialize(new { At = timer.ElapsedMilliseconds, Snapshot = snapshot, Evidence = evidence }));
+        writer.Flush();
+        if (snapshot.Status.StartsWith("Moteur inconnu", StringComparison.Ordinal)) break;
+        Thread.Sleep(50);
+    }
+    Console.WriteLine("Capture finished.");
+}
+catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
+{
+    Console.Error.WriteLine(ex.Message + " No elevated retry.");
+    Environment.ExitCode = 1;
+}
+finally
+{
+    foreach (var client in clients) client.Dispose();
+}
