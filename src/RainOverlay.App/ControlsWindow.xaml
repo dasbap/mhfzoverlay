@@ -74,6 +74,43 @@
      </StackPanel></Border>
     </StackPanel></ScrollViewer>
    </TabItem>
+   <TabItem Header="Groupe">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+     <Border Style="{StaticResource Section}"><StackPanel>
+      <TextBlock Text="Défenses élémentaires du groupe" FontSize="17" FontWeight="SemiBold"/>
+      <TextBlock Text="Résistances lues : feu, eau, foudre, glace et dragon. Seuls les membres dont les cinq valeurs sont validées sont affichés. Ce tableau reste dans le menu." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,10,0,16"/>
+      <DataGrid x:Name="GroupDefenseGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+        HeadersVisibility="Column" RowHeaderWidth="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource ControlBrush}"
+        Background="{DynamicResource PanelBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}"
+        RowBackground="{DynamicResource PanelBrush}" AlternatingRowBackground="{DynamicResource ControlBrush}" Visibility="Collapsed" MinWidth="500" HorizontalScrollBarVisibility="Auto">
+       <DataGrid.Resources>
+        <Style TargetType="DataGridColumnHeader">
+         <Setter Property="Background" Value="{DynamicResource ControlBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+         <Setter Property="Padding" Value="8"/><Setter Property="FontWeight" Value="SemiBold"/>
+         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/><Setter Property="BorderThickness" Value="0,0,0,1"/>
+        </Style>
+        <Style TargetType="DataGridCell">
+         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="BorderThickness" Value="0"/>
+         <Setter Property="Padding" Value="8"/>
+         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell">
+          <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/></Border>
+         </ControlTemplate></Setter.Value></Setter>
+         <Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource SelectedBrush}"/></Trigger></Style.Triggers>
+        </Style>
+       </DataGrid.Resources>
+       <DataGrid.Columns>
+        <DataGridTextColumn Header="Membre" Binding="{Binding Name}" Width="*" MinWidth="100"/>
+        <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="95"/>
+        <DataGridTextColumn Header="Feu" Binding="{Binding Fire, StringFormat={}{0:0.##}}" Width="60"/>
+        <DataGridTextColumn Header="Eau" Binding="{Binding Water, StringFormat={}{0:0.##}}" Width="60"/>
+        <DataGridTextColumn Header="Foudre" Binding="{Binding Thunder, StringFormat={}{0:0.##}}" Width="65"/>
+        <DataGridTextColumn Header="Glace" Binding="{Binding Ice, StringFormat={}{0:0.##}}" Width="60"/>
+        <DataGridTextColumn Header="Dragon" Binding="{Binding Dragon, StringFormat={}{0:0.##}}" Width="65"/>
+       </DataGrid.Columns>
+      </DataGrid>
+     </StackPanel></Border>
+    </StackPanel></ScrollViewer>
+   </TabItem>
    <TabItem Header="Compatibilité">
     <StackPanel>
      <Border Style="{StaticResource Section}"><StackPanel>

@@ -54,6 +54,7 @@ des exécutables et des archives source disponibles.
 | 0.1.6 | Déplacement des PV, préférences durables et menu entièrement masqué | `v0.1.6` |
 | 0.1.7 | HUD de combat compact et suppression des panneaux vides | `v0.1.7` |
 | 0.1.8 | Noms des monstres issus du catalogue de l'ancien overlay | `v0.1.8` |
+| 0.1.9 | Défenses élémentaires dans l'onglet Groupe du menu | `v0.1.9` |
 
 Les trois anciennes builds ont été copiées, sans modification, depuis
 `artifacts/win-x86`, `artifacts/win-x86-ui` et `artifacts/win-x86-floating`.

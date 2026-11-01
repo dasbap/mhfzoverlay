@@ -165,6 +165,7 @@ public partial class MainWindow : Window
     private void Render(OverlaySnapshot next)
     {
         snapshot = next; StatusText.Text = next.Status;
+        controls.UpdateGroup(next);
         Width = settings.CompactCombat ? 320 : 490;
         DamageChart.Height = settings.CompactCombat ? 85 : 165;
         GraphPanel.Padding = new Thickness(settings.CompactCombat ? 8 : 12);

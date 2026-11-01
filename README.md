@@ -26,6 +26,8 @@ identifie l'application ; il ne corrige pas cette incompatibilité.
   groupe et le graphique sont masqués avant les premiers dégâts observés.
   Largeur du panneau : 320 px ; tracé du graphique : 85 px de haut.
   Le menu Affichage permet de revenir à une présentation plus large.
+- Onglet **Groupe** dans le menu : résistances feu, eau, foudre, glace et dragon
+  des membres validés, sans les réintroduire dans le HUD de combat.
 - Nombres flottants au premier plan : trois maximum, durée de 0,8 seconde,
   légère montée et fondu, sans fond ni capture des clics. Les baisses de PV
   observées rapprochées sont regroupées pendant 120 ms, sans doublon.
@@ -88,8 +90,8 @@ Voir `scripts/Build.ps1`. Le script restaure, lance uniquement les tests simulé
 puis compile une application Windows x86 autonome. Il ne lance ni jeu ni overlay.
 Le SDK .NET 10 est fixé dans `global.json`. La copie locale utilisée ici est
 `.tools\sdk10\dotnet.exe`, à fournir au paramètre `-Dotnet` du script.
-La version **0.1.8** utilise le dossier immuable
-`artifacts\versions\0.1.8\win-x86`. Chaque build conserve son manifeste, ses
+La version **0.1.9** utilise le dossier immuable
+`artifacts\versions\0.1.9\win-x86`. Chaque build conserve son manifeste, ses
 sources et ses résultats de tests. Les versions précédentes restent disponibles.
 Voir [les commandes de versionnement et de rétro-développement](docs/versioning.fr.md).
 Une application autonome WPF embarque le runtime, ce qui explique la taille du
