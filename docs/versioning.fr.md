@@ -9,7 +9,7 @@ Ce nom n'est pas une correction des incompatibilités Rain.
 Chaque nouvelle build contient :
 
 - `RainOverlay.exe`, avec la version et le commit embarqués ; la version est
-  aussi visible dans l'en-tête du HUD et le menu de configuration.
+  aussi visible dans le menu de configuration et l'infobulle de notification.
 - `build.json` : version, commit complet, état propre ou modifié, SDK, date UTC,
   résultats des tests, taille et empreinte SHA-256 de l'exécutable.
 - `sources.zip` : les sources du dépôt utilisées, sans `.git`, outils ni anciens

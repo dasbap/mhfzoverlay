@@ -19,14 +19,15 @@ de ces fichiers n'a été effectué dans le dépôt source.
 suivi dégâts indépendant de WPF. `RainOverlay.App` : affichage et paramètres propres.
 Les tests ne recherchent ni ne lisent le processus du jeu.
 
-L'interface utilise deux fenêtres : `MainWindow` conserve le HUD et la session
-de lecture ; `ControlsWindow` contient seulement les contrôles, l'état de
-connexion et les informations de compatibilité. Fermer le menu le masque et
-n'interrompt pas la lecture. Fermer le HUD libère la session et ferme le menu.
-Les panneaux sans données sont repliés, sans texte de remplacement. En ville,
-seule la petite poignée d'accès au menu reste visible.
-
-Le rattachement `Owner` des deux fenêtres secondaires est différé à l'événement
+L'interface comporte un contrôleur de session et de statistiques (`MainWindow`),
+un menu indépendant (`ControlsWindow`), quatre widgets PV (`HpWidgetWindow`)
+et la couche des nombres flottants. Le contrôleur est masqué sans données et
+ne conserve aucun bandeau de commande. L'accès au menu passe par `TrayMenu`.
+Fermer ou réduire le menu le masque entièrement, sans interrompre la lecture.
+Les widgets PV se déplacent individuellement pendant le mode édition ; leurs
+coordonnées sont sauvegardées. Sans données, ce mode montre uniquement des repères
+de configuration, retirés lorsqu'il est désactivé ou que le menu est masqué.
+Le rattachement `Owner` des fenêtres secondaires est différé à l'événement
 `Loaded` de la fenêtre principale. Le constructeur ne lui attribue plus de
 fenêtres possédées avant son affichage : WPF refuse un propriétaire non encore
 affiché, comme le précise sa
@@ -83,3 +84,5 @@ La mémoire de l'overlay est celle de son propre processus .NET.
 La compatibilité permanente reste non validée. Rain a déjà fermé le jeu avec
 048-119 (MHFZ_Overlay.exe) et 012-22. Un nom différent ne résout pas cette
 incompatibilité. Ne pas masquer l'application ni contourner la protection.
+
+SettingsStore conserve un fichier durable de preferences, un fichier compatible avec les anciennes versions, des sauvegardes et un historique par version. Les nouveaux champs absents du fichier ancien sont recuperes depuis la copie durable. Voir layout-and-settings.fr.md et layout-settings-verification.fr.md.
