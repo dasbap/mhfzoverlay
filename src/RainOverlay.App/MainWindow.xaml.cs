@@ -181,7 +181,7 @@ public partial class MainWindow : Window
             var header = new DockPanel();
             var slot = Label($"#{m.Slot + 1:00}", 11); slot.Foreground = UiTheme.Brush("MutedTextBrush");
             DockPanel.SetDock(slot, Dock.Right); header.Children.Add(slot);
-            var name = Label($"MONSTRE {m.Id}", 13); name.FontWeight = FontWeights.SemiBold;
+            var name = Label(MonsterNameCatalog.Display(m.Id), 13); name.FontWeight = FontWeights.SemiBold;
             header.Children.Add(name); panel.Children.Add(header);
             var hp = Label($"{m.Health:N0} PV" + (m.Maximum.HasValue ? $" / {m.Maximum:N0}" : ""), 27);
             hp.FontWeight = FontWeights.Bold; hp.Foreground = UiTheme.Brush("TextBrush"); panel.Children.Add(hp);

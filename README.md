@@ -11,6 +11,8 @@ identifie l'application ; il ne corrige pas cette incompatibilité.
 ## Ce qui est implémenté
 
 - PV courants de quatre emplacements de monstres, avec confirmation entre échantillons.
+- Noms issus du catalogue local de l'ancien overlay, résolus à partir de
+  l'identifiant déjà validé. Aucun lecteur mémoire ou accès réseau supplémentaire.
 - Pertes de PV observées par monstre, total observé et DPS sur une fenêtre de 5 s.
 - Groupe et compagnons : identité d'emplacement, nom et résistances lorsqu'ils
   sont lisibles et cohérents. Dégâts attribués et DPS individuels affichés comme
@@ -54,7 +56,8 @@ le pourcentage et la barre proportionnelle sont masqués. Les statuts détaillé
 paralysie, etc.) et la projection au-dessus du monstre ne sont pas implémentés :
 les dégâts sont visibles dans sa carte et dans une zone d'écran réglable,
 sans suivi du point d'impact ni attribution forcée à un joueur.
-Les monstres utilisent leur identifiant numérique, sans base de noms embarquée.
+Un identifiant absent du catalogue ou nécessitant un contexte de variante non
+validé reste affiché comme « Monstre ID ». Aucun nom de variante n'est supposé.
 
 Les dégâts sont des **pertes de PV échantillonnées**, pas un journal exhaustif
 des coups. Les variations entre lectures, les soins, les phases, les chargements,
@@ -85,8 +88,8 @@ Voir `scripts/Build.ps1`. Le script restaure, lance uniquement les tests simulé
 puis compile une application Windows x86 autonome. Il ne lance ni jeu ni overlay.
 Le SDK .NET 10 est fixé dans `global.json`. La copie locale utilisée ici est
 `.tools\sdk10\dotnet.exe`, à fournir au paramètre `-Dotnet` du script.
-La version **0.1.7** utilise le dossier immuable
-`artifacts\versions\0.1.7\win-x86`. Chaque build conserve son manifeste, ses
+La version **0.1.8** utilise le dossier immuable
+`artifacts\versions\0.1.8\win-x86`. Chaque build conserve son manifeste, ses
 sources et ses résultats de tests. Les versions précédentes restent disponibles.
 Voir [les commandes de versionnement et de rétro-développement](docs/versioning.fr.md).
 Une application autonome WPF embarque le runtime, ce qui explique la taille du
