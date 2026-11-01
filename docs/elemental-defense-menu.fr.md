@@ -27,3 +27,17 @@ les valeurs nulles/négatives valides, les tableaux incomplets, les données non
 finies ou hors plage, l'ordre des membres et l'effacement du tableau. Les tests
 portent uniquement sur des instantanés simulés. Aucun redémarrage de l'overlay
 en combat ni activation de sa connexion n'est nécessaire pour ces vérifications.
+
+## Vérification de la build archivée
+
+Compilation autonome Windows x86 depuis le commit propre
+`a8d64b1cd6c7a34d99592abf56fa305ff6214d8e` : **160 tests réussis**, aucun échec
+ou test ignoré, **14 contrôles de versionnement** et audit statique validés.
+Le XAML et les liaisons compilent sans avertissement. Le tableau n'a pas été
+testé par lancement de la nouvelle interface ou connexion au jeu : l'instance
+en cours est laissée intacte, et la compatibilité permanente Rain reste non validée.
+
+Archive : `artifacts/versions/0.1.9/win-x86`.
+SHA-256 de l'exécutable :
+`87E72CB4D13EBCF2CC2D82864119DE6C369252FEBB0B2CFFF9130889BF317132`.
+Aucun lancement, push ou publication par ces travaux.
