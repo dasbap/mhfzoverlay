@@ -79,8 +79,9 @@ Une application autonome WPF embarque le runtime, ce qui explique la taille du
 binaire malgré l'absence de dépendances tierces dans l'application.
 
 Consulter [l'architecture](docs/architecture.fr.md) et le
-[rapport de vérification](docs/verification.fr.md). Les contrôles interactifs,
-l'affichage réel et la compatibilité permanente restent à valider **après une
+[rapport de vérification](docs/verification.fr.md). L'ouverture du HUD et du menu
+est vérifiée pour [le correctif 0.1.4](docs/startup-fix-verification.fr.md).
+Le rendu en jeu et la compatibilité permanente restent à valider **après une
 demande explicite de lancement**. Rien n'est publié et aucun commit n'est poussé.
 
 Références visuelles consultées : widgets officiels
