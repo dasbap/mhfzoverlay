@@ -50,7 +50,7 @@ public partial class MainWindow : Window
         Top = Math.Clamp(settings.Top, SystemParameters.VirtualScreenTop,
             Math.Max(SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenHeight - 100));
         PartyCheck.IsChecked = settings.ShowParty; DamageCheck.IsChecked = settings.ShowDamage;
-        OpacitySlider.Value = settings.Opacity; Opacity = settings.Opacity;
+        OpacitySlider.Value = settings.Opacity;
         IntervalBox.SelectedIndex = settings.Interval >= 100 ? 1 : 0;
         controls.FloatingCheck.IsChecked = settings.ShowFloatingDamage;
         controls.FloatingXSlider.Value = settings.FloatingX;
@@ -139,6 +139,8 @@ public partial class MainWindow : Window
         snapshot = next; StatusText.Text = next.Status;
         floatingFeed.Observe(next, Environment.TickCount64, settings.ShowFloatingDamage && viewport?.IsForeground == true);
         floatingWindow.Present(viewport, settings);
+        HeaderPanel.Background = UiTheme.HudBackground(settings.Opacity);
+        GraphPanel.Background = UiTheme.HudBackground(settings.Opacity);
         history.Observe(next, Environment.TickCount64);
         MonsterPanel.Children.Clear();
         MonsterPanel.Visibility = next.Monsters.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -146,15 +148,15 @@ public partial class MainWindow : Window
         {
             var panel = new StackPanel();
             var header = new DockPanel();
-            var slot = Label($"#{m.Slot + 1:00}", 11); slot.Foreground = Brushes.Gray;
+            var slot = Label($"#{m.Slot + 1:00}", 11); slot.Foreground = UiTheme.Brush("MutedTextBrush");
             DockPanel.SetDock(slot, Dock.Right); header.Children.Add(slot);
             var name = Label($"MONSTRE {m.Id}", 13); name.FontWeight = FontWeights.SemiBold;
             header.Children.Add(name); panel.Children.Add(header);
             var hp = Label($"{m.Health:N0} PV" + (m.Maximum.HasValue ? $" / {m.Maximum:N0}" : ""), 27);
-            hp.FontWeight = FontWeights.Bold; hp.Foreground = Brushes.White; panel.Children.Add(hp);
+            hp.FontWeight = FontWeights.Bold; hp.Foreground = UiTheme.Brush("TextBrush"); panel.Children.Add(hp);
             if (m.Percent is double percent)
             {
-                panel.Children.Add(Meter(percent / 100, new SolidColorBrush(Color.FromRgb(230, 66, 66))));
+                panel.Children.Add(Meter(percent / 100, UiTheme.Brush("HpBrush")));
                 var value = Label($"{percent:0.0} %", 11); value.HorizontalAlignment = HorizontalAlignment.Right;
                 panel.Children.Add(value);
             }
@@ -162,9 +164,9 @@ public partial class MainWindow : Window
             {
                 var loss = Label($"Perte observée  {m.ObservedLoss:N0} PV" +
                     (m.LastLoss.HasValue ? $"     −{m.LastLoss:N0}" : ""), 11);
-                loss.Foreground = new SolidColorBrush(Color.FromRgb(238, 167, 167)); panel.Children.Add(loss);
+                loss.Foreground = UiTheme.Brush("LossBrush"); panel.Children.Add(loss);
             }
-            MonsterPanel.Children.Add(Card(panel, new SolidColorBrush(Color.FromRgb(230, 66, 66))));
+            MonsterPanel.Children.Add(Card(panel, UiTheme.Brush("HpBrush")));
         }
         DamageText.Visibility = settings.ShowDamage && next.ObservedLoss.HasValue ? Visibility.Visible : Visibility.Collapsed;
         DamageText.Text = next.ObservedLoss.HasValue
@@ -175,7 +177,7 @@ public partial class MainWindow : Window
         GraphPanel.Visibility = settings.ShowDamage && history.Points.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         DamageChart.Update(history.Points);
         GraphLegend.Inlines.Clear();
-        GraphLegend.Inlines.Add(new System.Windows.Documents.Run("Total observé (blanc)") { Foreground = Brushes.White });
+        GraphLegend.Inlines.Add(new System.Windows.Documents.Run("Total observé (blanc)") { Foreground = UiTheme.Brush("TextBrush") });
         foreach (var p in next.Party.Where(p => p.Slot is >= 0 and < 4 && p.EstimatedDps.HasValue))
             GraphLegend.Inlines.Add(new System.Windows.Documents.Run($"  · {PartyName(p)} ≈") { Foreground = DpsChart.Colors[p.Slot] });
         PartyPanel.Children.Clear(); PartyPanel.Visibility = settings.ShowParty && next.Party.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -192,7 +194,7 @@ public partial class MainWindow : Window
             row.Children.Add(Label(PartyName(p), 15)); panel.Children.Add(row);
             var subtitle = Label($"{(p.Human ? "Joueur" : "Compagnon")} · emplacement {p.Slot + 1}" +
                 (settings.ShowDamage && p.AttributedLoss.HasValue ? $"     ≈ {p.AttributedLoss:N0} PV attribués" : ""), 11);
-            subtitle.Foreground = new SolidColorBrush(Color.FromRgb(166, 173, 186)); panel.Children.Add(subtitle);
+            subtitle.Foreground = UiTheme.Brush("MutedTextBrush"); panel.Children.Add(subtitle);
             if (settings.ShowDamage && p.AttributedLoss is long damage && next.ObservedLoss is > 0 && damage <= next.ObservedLoss)
                 panel.Children.Add(Meter((double)damage / next.ObservedLoss.Value, color));
             if (p.Resistances != null)
@@ -202,9 +204,9 @@ public partial class MainWindow : Window
     }
     private static string PartyName(PartyReading party) => party.Name.EndsWith("(nom indisponible)", StringComparison.Ordinal)
         ? $"Emplacement {party.Slot + 1}" : party.Name;
-    private static Border Card(UIElement content, Brush accent) => new()
+    private Border Card(UIElement content, Brush accent) => new()
     {
-        Background = new SolidColorBrush(Color.FromArgb(217, 28, 32, 35)), BorderBrush = accent,
+        Background = UiTheme.HudBackground(settings.Opacity), BorderBrush = accent,
         BorderThickness = new Thickness(3, 0, 0, 0), CornerRadius = new CornerRadius(3),
         Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 0, 7), Child = content
     };
@@ -214,7 +216,7 @@ public partial class MainWindow : Window
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ratio, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - ratio, GridUnitType.Star) });
         grid.Children.Add(new Border { Background = brush });
-        return new Border { Height = 4, Background = new SolidColorBrush(Color.FromRgb(55, 60, 65)),
+        return new Border { Height = 4, Background = UiTheme.Brush("ControlBrush"),
             Margin = new Thickness(0, 5, 0, 2), Child = grid };
     }
     private static TextBlock Label(string text, double size = 12) => new()
@@ -239,8 +241,7 @@ public partial class MainWindow : Window
     private void OpacityChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (!ready) return;
-        settings = settings with { Opacity = OpacitySlider.Value }; Opacity = settings.Opacity; Save();
-        floatingWindow.Opacity = settings.Opacity;
+        settings = settings with { Opacity = OpacitySlider.Value }; Render(snapshot); Save();
     }
     private void FloatingOptionsChanged(object sender, RoutedEventArgs e)
     {

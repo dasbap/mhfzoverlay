@@ -9,7 +9,7 @@ namespace RainOverlay.App;
 public sealed class DpsChart : FrameworkElement
 {
     private IReadOnlyList<DpsPoint> points = Array.Empty<DpsPoint>();
-    public static readonly Brush[] Colors = { Brushes.HotPink, Brushes.MediumPurple, Brushes.Turquoise, Brushes.Coral };
+    public static readonly Brush[] Colors = { UiTheme.Brush("Player1Brush"), UiTheme.Brush("Player2Brush"), UiTheme.Brush("Player3Brush"), UiTheme.Brush("Player4Brush") };
     public void Update(IReadOnlyList<DpsPoint> values) { points = values; InvalidateVisual(); }
     protected override void OnRender(DrawingContext dc)
     {
@@ -23,13 +23,13 @@ public sealed class DpsChart : FrameworkElement
         for (int i = 0; i <= 2; i++)
         {
             double y = plot.Bottom - plot.Height * i / 2;
-            dc.DrawLine(new Pen(Brushes.DimGray, .5), new Point(plot.Left, y), new Point(plot.Right, y));
+            dc.DrawLine(new Pen(UiTheme.Brush("BorderBrush"), .5), new Point(plot.Left, y), new Point(plot.Right, y));
             Text(dc, (scale * i / 2).ToString("0.#", CultureInfo.CurrentCulture), 0, y - 7);
         }
         Text(dc, "−60 s", plot.Left, plot.Bottom + 5);
         Text(dc, "maintenant", Math.Max(plot.Left, plot.Right - 65), plot.Bottom + 5);
         long end = points[^1].Milliseconds;
-        DrawSeries(dc, plot, scale, end, p => p.Total, Brushes.White, false);
+        DrawSeries(dc, plot, scale, end, p => p.Total, UiTheme.Brush("TextBrush"), false);
         for (int player = 0; player < 4; player++)
         {
             int slot = player;
@@ -75,5 +75,5 @@ public sealed class DpsChart : FrameworkElement
     }
     private void Text(DrawingContext dc, string text, double x, double y)
         => dc.DrawText(new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-            new Typeface("Segoe UI"), 11, Brushes.LightGray, VisualTreeHelper.GetDpi(this).PixelsPerDip), new Point(x, y));
+            new Typeface("Segoe UI"), 11, UiTheme.Brush("MutedTextBrush"), VisualTreeHelper.GetDpi(this).PixelsPerDip), new Point(x, y));
 }

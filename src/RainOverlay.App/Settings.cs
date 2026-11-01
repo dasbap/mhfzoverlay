@@ -12,7 +12,7 @@ public sealed record Settings(double Left = 60, double Top = 60, double Opacity 
     {
         Left = double.IsFinite(Left) ? Math.Clamp(Left, 0, 10000) : 60,
         Top = double.IsFinite(Top) ? Math.Clamp(Top, 0, 10000) : 60,
-        Opacity = double.IsFinite(Opacity) ? Math.Clamp(Opacity, .3, 1) : .92,
+        Opacity = double.IsFinite(Opacity) ? Math.Clamp(Opacity, .8, 1) : .92,
         Interval = Math.Clamp(Interval, 40, 100),
         FloatingX = double.IsFinite(FloatingX) ? Math.Clamp(FloatingX, 0, 1) : .62,
         FloatingY = double.IsFinite(FloatingY) ? Math.Clamp(FloatingY, 0, 1) : .42,

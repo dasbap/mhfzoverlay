@@ -58,7 +58,8 @@ internal sealed class FloatingDamageWindow : Window
         double availableHeight = Math.Max(0, bottomRight.Y - topLeft.Y - Height);
         Left = topLeft.X + availableWidth * configuration.FloatingX;
         Top = topLeft.Y + availableHeight * configuration.FloatingY;
-        Opacity = configuration.Opacity;
+        // Keep glyphs opaque. Only their short exit animation fades them.
+        Opacity = 1;
         if (!IsVisible) Show();
         timer.Start(); Frame();
     }
@@ -106,7 +107,8 @@ internal sealed class FloatingDamageWindow : Window
                 var caption = new FormattedText($"PV observés · M{damage.MonsterId}", CultureInfo.CurrentCulture,
                     FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10, Brushes.LightGray,
                     VisualTreeHelper.GetDpi(this).PixelsPerDip);
-                dc.DrawText(caption, new Point(Math.Max(3, (ActualWidth - caption.Width) / 2), top + fontSize + 2));
+                dc.DrawGeometry(Brushes.White, new Pen(Brushes.Black, 1.5), caption.BuildGeometry(
+                    new Point(Math.Max(3, (ActualWidth - caption.Width) / 2), top + fontSize + 2)));
                 dc.Pop();
             }
         }
