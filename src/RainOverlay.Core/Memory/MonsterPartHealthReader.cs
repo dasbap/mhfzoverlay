@@ -1,11 +1,11 @@
 using MHFZ_Overlay.Services.Memory;
 
-namespace RainOverlay.Diagnostics;
+namespace RainOverlay.Core;
 
-// Research only: these historical fields are not validated part HP on Rain.
-internal static class PartCandidateReader
+// Guarded historical part-counter layout; HUD use is restricted to the tested Rain species.
+public static class MonsterPartHealthReader
 {
-    internal sealed record Sample(int Slot, int Species, long Entity, int? MonsterHealth, ushort[] RawWords, byte[] RawBlock);
+    public sealed record Sample(int Slot, int Species, long Entity, int? MonsterHealth, ushort[] RawWords, byte[] RawBlock);
     private sealed record Context(ushort Quest, ushort Area, byte Road, ushort Floor);
 
     public static Sample? Read(Func<long, int, byte[]?> read, long engine, int slot)

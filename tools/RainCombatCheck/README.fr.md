@@ -47,4 +47,7 @@ Le texte de statut du journal rappelle cette absence de validation.
 Les tests simulent signatures inconnues, contexte de ville, pointeurs nuls
 ou invalides, lecture partielle, changement de zone, entité modifiée et
 bloc changeant entre lectures. Le fichier du lecteur est partagé avec le
-projet de tests, sans être intégré au collecteur de production.
+projet Core. À partir de 0.1.12, le même lecteur gardé alimente aussi le HUD
+pour le Plesioth uniquement, avec les noms d'origine confirmés par l'utilisateur.
+Le mode de diagnostic continue de journaliser les valeurs brutes pour les
+autres espèces, sans les rendre disponibles dans l'affichage de production.

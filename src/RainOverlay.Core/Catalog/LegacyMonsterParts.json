@@ -1,0 +1,917 @@
+[
+  {
+    "Species": [
+      0,
+      10,
+      18,
+      23,
+      29,
+      32,
+      57,
+      63,
+      86,
+      87,
+      88,
+      118,
+      124,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      156,
+      168,
+      171,
+      173,
+      175,
+      176,
+      19,
+      24,
+      56
+    ],
+    "Names": [
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      1,
+      11,
+      14,
+      15,
+      26,
+      37,
+      41,
+      42,
+      43,
+      44,
+      45,
+      49,
+      80,
+      81,
+      90,
+      96,
+      100,
+      109,
+      122,
+      126,
+      130,
+      139,
+      174
+    ],
+    "Names": [
+      "Body",
+      "L. Wing",
+      "R. Wing",
+      "L. Leg",
+      "R. Leg",
+      "Neck",
+      "Head",
+      "Tail Tip",
+      "Tail",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      17,
+      22,
+      47
+    ],
+    "Names": [
+      "Body",
+      "L. Wing",
+      "R. Wing",
+      "L. Leg",
+      "R. Leg",
+      "Head",
+      "Belly",
+      "Tail Tip",
+      "Tail",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      76,
+      77,
+      110,
+      127,
+      151,
+      159,
+      163
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "Back",
+      "Tail",
+      "L. Wing",
+      "L. Leg",
+      "R. Wing",
+      "R. Leg",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      89,
+      169,
+      141
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "L. Wing",
+      "R. Wing",
+      "L. Leg",
+      "R. Leg",
+      "Tail",
+      "Back",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      113,
+      94
+    ],
+    "Names": [
+      "Head",
+      "L. Wing",
+      "R. Wing",
+      "Hindlegs",
+      "Body",
+      "Belly",
+      "Tail",
+      "Tail Tip",
+      "Back",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      131
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "Hindlegs",
+      "Tail Tip",
+      "R. Foreleg",
+      "L. Foreleg",
+      "R.Forewing",
+      "L.Forewing",
+      "Back",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      106
+    ],
+    "Names": [
+      "L. Foreleg",
+      "R. Foreleg",
+      "L. Hindleg",
+      "R. Hindleg",
+      "Back",
+      "Belly",
+      "Body",
+      "Head",
+      "Back",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      160
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "Back",
+      "L. Hindleg",
+      "R. Hindleg",
+      "L. Foreleg",
+      "R. Foreleg",
+      "Tail",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      54,
+      59,
+      60,
+      64,
+      65,
+      99,
+      107,
+      108,
+      128,
+      140,
+      150
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "Belly",
+      "Forelegs",
+      "Hindlegs",
+      "Wings",
+      "Tail",
+      "Back",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      154
+    ],
+    "Names": [
+      "Head",
+      "Wings",
+      "L. Foreleg",
+      "R. Foreleg",
+      "L. Hindleg",
+      "R. Hindleg",
+      "Tail",
+      "Body",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      132,
+      145,
+      167
+    ],
+    "Names": [
+      "Head",
+      "Wings",
+      "Tail",
+      "Hindlegs",
+      "Belly",
+      "Forelegs",
+      "Body",
+      "Back",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      2,
+      36,
+      71
+    ],
+    "Names": [
+      "Chest",
+      "Belly",
+      "L. Leg",
+      "R. Leg",
+      "Neck",
+      "Face",
+      "Tail/Back",
+      "Wings",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      162,
+      164
+    ],
+    "Names": [
+      "Head",
+      "Horns",
+      "Body",
+      "Wings",
+      "Forelegs",
+      "L. Hindleg",
+      "R. Hindleg",
+      "Tail",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      3,
+      4,
+      5,
+      12,
+      25,
+      68,
+      69,
+      70,
+      97,
+      98
+    ],
+    "Names": [
+      "Head",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      33
+    ],
+    "Names": [
+      "Body",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      6,
+      20,
+      38,
+      39,
+      40,
+      74,
+      78,
+      82,
+      114
+    ],
+    "Names": [
+      "Body",
+      "L. Wing",
+      "R. Wing",
+      "L. Leg",
+      "R. Leg",
+      "Neck",
+      "Head",
+      "Tail",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      13,
+      16,
+      27,
+      28,
+      30,
+      31,
+      35
+    ],
+    "Names": [
+      "Head",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      51,
+      53,
+      61,
+      62
+    ],
+    "Names": [
+      "Head",
+      "R. Limbs",
+      "L. Limbs",
+      "Body",
+      "Tail",
+      "None",
+      "None",
+      "None",
+      "Chest",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      101,
+      102
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "L. Foreleg",
+      "R. Foreleg",
+      "L. Hindleg",
+      "R. Hindleg",
+      "Tail",
+      "None",
+      "None",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      123
+    ],
+    "Names": [
+      "Head",
+      "R. Hindleg",
+      "L. Hindleg",
+      "Body",
+      "Tail",
+      "L. Foreleg",
+      "R. Foreleg",
+      "Back",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      52
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "Hindlegs",
+      "Forelegs",
+      "Tail",
+      "None",
+      "None",
+      "None",
+      "None",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      158
+    ],
+    "Names": [
+      "Head",
+      "R. Foreleg",
+      "L. Foreleg",
+      "Body",
+      "R. Hindleg",
+      "L. Hindleg",
+      "Tail",
+      "Back",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      104,
+      112
+    ],
+    "Names": [
+      "Head",
+      "R. Leg",
+      "L. Leg",
+      "Arms",
+      "?",
+      "Torso",
+      "?",
+      "Tail",
+      "None",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      147,
+      155
+    ],
+    "Names": [
+      "Head",
+      "Chest",
+      "Neck",
+      "Arms",
+      "R. Leg",
+      "L. Leg",
+      "Tail",
+      "None",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      142
+    ],
+    "Names": [
+      "Head",
+      "Belly",
+      "L. Arm",
+      "R. Arm",
+      "L. Leg",
+      "R. Leg",
+      "Back",
+      "Tail",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      148
+    ],
+    "Names": [
+      "Head",
+      "Belly",
+      "L. Arm",
+      "R. Arm",
+      "L. Leg",
+      "R. Leg",
+      "Tail",
+      "Back",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      152
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "Belly",
+      "Arms",
+      "R. Leg",
+      "L. Leg",
+      "Tail",
+      "Back",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      8,
+      21,
+      34,
+      46,
+      75,
+      79,
+      119,
+      120
+    ],
+    "Names": [
+      "Body",
+      "L. Fin",
+      "R. Fin",
+      "L. Leg",
+      "R. Leg",
+      "Neck",
+      "Head",
+      "Tail",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      105,
+      115,
+      117,
+      121
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "R. Foreleg",
+      "L. Foreleg",
+      "Tail",
+      "R. Hindleg",
+      "L. Hindleg",
+      "Back",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      121
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "Neck",
+      "L. Wing",
+      "R. Wing",
+      "Hindlegs",
+      "Tail",
+      "Back",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      116
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "L. Foreleg",
+      "R. Foreleg",
+      "Hindlegs",
+      "Tail",
+      "?",
+      "?",
+      "?",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      146,
+      153,
+      166
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "Back",
+      "L. Foreleg",
+      "R. Foreleg",
+      "L. Hindleg",
+      "R. Hindleg",
+      "Tail",
+      "Tail Tip",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      51,
+      53,
+      61,
+      62
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "R. Foreleg",
+      "L. Foreleg",
+      "R. Hindleg",
+      "L. Hindleg",
+      "Tail",
+      "?",
+      "?",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      91,
+      92,
+      111
+    ],
+    "Names": [
+      "Head",
+      "Back",
+      "Body",
+      "Forelegs",
+      "Hindlegs",
+      "Tail",
+      "None",
+      "None",
+      "None",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      48,
+      66,
+      67,
+      73
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "Skull",
+      "L. Legs",
+      "R. Legs",
+      "L. Claw",
+      "R. Claw",
+      "Arms",
+      "Feeler",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      51,
+      53,
+      61,
+      62
+    ],
+    "Names": [
+      "Head",
+      "R. Claw",
+      "L. Claw",
+      "Legs",
+      "Body",
+      "Tail",
+      "Crystal",
+      "?",
+      "?",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      85,
+      95,
+      161
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "L. Wing",
+      "R. Wing",
+      "Legs",
+      "R.Wingclaw",
+      "L.Wingclaw",
+      "Tail",
+      "Sub Tails",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      125
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "L. Wing",
+      "R. Wing",
+      "L. Leg",
+      "R. Leg",
+      "Belly",
+      "Tail",
+      "Throat",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      7,
+      50
+    ],
+    "Names": [
+      "Head",
+      "None",
+      "Forelegs",
+      "Tail/Leg",
+      "?",
+      "Back",
+      "Chest",
+      "Body",
+      "None",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      58,
+      72,
+      144
+    ],
+    "Names": [
+      "?",
+      "?",
+      "?",
+      "?",
+      "?",
+      "?",
+      "?",
+      "?",
+      "?",
+      "?"
+    ]
+  },
+  {
+    "Species": [
+      55
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "Skull",
+      "L. Foreleg",
+      "L. Hindleg",
+      "R. Foreleg",
+      "R. Hindleg",
+      "Claws",
+      "None",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      103
+    ],
+    "Names": [
+      "Body",
+      "L. Claw",
+      "R. Claw",
+      "L. Legs",
+      "None",
+      "R. Legs",
+      "None",
+      "Tail",
+      "None",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      93
+    ],
+    "Names": [
+      "?",
+      "?",
+      "Body",
+      "?",
+      "Shell",
+      "Tail",
+      "None",
+      "None",
+      "None",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      149
+    ],
+    "Names": [
+      "Horn",
+      "Head",
+      "Neck",
+      "Shell",
+      "Body",
+      "Tail",
+      "None",
+      "Crystal",
+      "Crystal",
+      "None"
+    ]
+  },
+  {
+    "Species": [
+      170,
+      172
+    ],
+    "Names": [
+      "Head",
+      "Body",
+      "Belly",
+      "L. Arm",
+      "R. Arm",
+      "L. Leg",
+      "R. Leg",
+      "Tail",
+      "Tail Tip",
+      "None"
+    ]
+  }
+]

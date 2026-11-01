@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using MHFZ_Overlay.Services.Memory;
 using RainOverlay.Core;
-using RainOverlay.Diagnostics;
+
 
 // Explicit, bounded diagnostic. Never started by the overlay.
 if (args.Length != 1 || (args[0] != "--capture-30s" && args[0] != "--parts-30s"))
@@ -34,7 +34,7 @@ try
                 writer.WriteLine(JsonSerializer.Serialize(new { At = timer.ElapsedMilliseconds, Status = "Signature invalidated; stopped" }));
                 break;
             }
-            var candidates = Enumerable.Range(0, 4).Select(slot => PartCandidateReader.Read(memory.Read, engine, slot)).ToArray();
+            var candidates = Enumerable.Range(0, 4).Select(slot => MonsterPartHealthReader.Read(memory.Read, engine, slot)).ToArray();
             writer.WriteLine(JsonSerializer.Serialize(new { At = timer.ElapsedMilliseconds,
                 Status = "Research candidates; not validated part health", Candidates = candidates }));
             writer.Flush();

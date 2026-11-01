@@ -1,4 +1,4 @@
-using RainOverlay.Diagnostics;
+using RainOverlay.Core;
 using Xunit;
 
 namespace RainOverlay.Tests;
@@ -9,7 +9,7 @@ public class PartCandidateTests
     public void UnknownSignatureNeverReadsGameplay()
     {
         var addresses = new List<long>();
-        Assert.Null(PartCandidateReader.Read((a, n) => { addresses.Add(a); return null; }, Fixture.Engine, 0));
+        Assert.Null(MonsterPartHealthReader.Read((a, n) => { addresses.Add(a); return null; }, Fixture.Engine, 0));
         Assert.Equal(new[] { Fixture.Engine }, addresses);
     }
 
@@ -17,7 +17,7 @@ public class PartCandidateTests
     public void RawCandidatesRetainZeroAndHighWordsWithoutClaimingHealth()
     {
         var f = new Fixture();
-        var sample = PartCandidateReader.ReadKnownEngine(f.Read, Fixture.Engine, 0);
+        var sample = MonsterPartHealthReader.ReadKnownEngine(f.Read, Fixture.Engine, 0);
         Assert.NotNull(sample);
         Assert.Equal(21, sample.Species);
         Assert.Equal(10, sample.RawWords.Length);
@@ -37,7 +37,7 @@ public class PartCandidateTests
     public void InvalidOrChangingSamplesStayUnavailable(string mode)
     {
         var f = new Fixture { Mode = mode };
-        Assert.Null(PartCandidateReader.ReadKnownEngine(f.Read, Fixture.Engine, 0));
+        Assert.Null(MonsterPartHealthReader.ReadKnownEngine(f.Read, Fixture.Engine, 0));
     }
 
     private sealed class Fixture
