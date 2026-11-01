@@ -25,6 +25,22 @@ public static class MonsterPartNameCatalog
         "Body" => "Corps", "L. Fin" => "Nageoire G", "R. Fin" => "Nageoire D",
         "L. Leg" => "Patte G", "R. Leg" => "Patte D", "Neck" => "Cou",
         "Head" => "Tête", "Tail" => "Queue", "Tail Tip" => "Bout de queue",
+        "Arms" => "Bras", "Back" => "Dos", "Belly" => "Ventre", "Chest" => "Poitrine",
+        "Claws" => "Griffes", "Crystal" => "Cristal", "Face" => "Face", "Feeler" => "Palpe",
+        "Forelegs" => "Pattes avant", "Hindlegs" => "Pattes arr.",
+        "Horn" => "Corne", "Horns" => "Cornes", "Legs" => "Pattes",
+        "L. Arm" => "Bras G", "R. Arm" => "Bras D",
+        "L. Claw" => "Griffe G", "R. Claw" => "Griffe D",
+        "L. Foreleg" => "Patte av. G", "R. Foreleg" => "Patte av. D",
+        "L. Hindleg" => "Patte arr. G", "R. Hindleg" => "Patte arr. D",
+        "L. Legs" => "Pattes G", "R. Legs" => "Pattes D",
+        "L. Limbs" => "Membres G", "R. Limbs" => "Membres D",
+        "L. Wing" => "Aile G", "R. Wing" => "Aile D",
+        "L.Forewing" => "Aile av. G", "R.Forewing" => "Aile av. D",
+        "L.Wingclaw" => "Griffe aile G", "R.Wingclaw" => "Griffe aile D",
+        "Shell" => "Carapace", "Skull" => "Crâne", "Sub Tails" => "Queues sec.",
+        "Tail/Back" => "Queue/dos", "Tail/Leg" => "Queue/patte", "Throat" => "Gorge",
+        "Torso" => "Tronc", "Wings" => "Ailes",
         var name => name
     };
 }

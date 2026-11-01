@@ -48,6 +48,8 @@ Les tests simulent signatures inconnues, contexte de ville, pointeurs nuls
 ou invalides, lecture partielle, changement de zone, entité modifiée et
 bloc changeant entre lectures. Le fichier du lecteur est partagé avec le
 projet Core. À partir de 0.1.12, le même lecteur gardé alimente aussi le HUD
-pour le Plesioth uniquement, avec les noms d'origine confirmés par l'utilisateur.
-Le mode de diagnostic continue de journaliser les valeurs brutes pour les
-autres espèces, sans les rendre disponibles dans l'affichage de production.
+pour le Plesioth, avec les noms d'origine confirmés par l'utilisateur.
+À sa demande, 0.1.13 étend l'affichage aux espèces ayant des parties nommées
+dans ce catalogue (139 identifiants). Seul le Plesioth a fait l'objet des
+relevés en direct documentés. Le mode de diagnostic continue de conserver
+les données brutes séparément, sans prétendre valider toutes les espèces.

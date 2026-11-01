@@ -4,8 +4,9 @@ public sealed record MonsterPartReading(int Index, string Name, int Current);
 
 public static class MonsterPartHealth
 {
-    // Only Plesioth has been checked dynamically on this Rain engine so far.
-    public static bool Supported(int species) => species == 21;
+    // Use the original per-species names accepted by the user; unknown layouts stay hidden.
+    public static bool Supported(int species)
+        => Enumerable.Range(0, 10).Any(index => MonsterPartNameCatalog.Find(species, index) != null);
 
     public static MonsterPartReading[] From(MonsterPartHealthReader.Sample? sample, int species, long entity)
     {

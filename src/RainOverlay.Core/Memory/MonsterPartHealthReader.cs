@@ -2,7 +2,7 @@ using MHFZ_Overlay.Services.Memory;
 
 namespace RainOverlay.Core;
 
-// Guarded historical part-counter layout; HUD use is restricted to the tested Rain species.
+// Guarded historical part-counter layout; names are resolved separately by species.
 public static class MonsterPartHealthReader
 {
     public sealed record Sample(int Slot, int Species, long Entity, int? MonsterHealth, ushort[] RawWords, byte[] RawBlock);

@@ -33,13 +33,28 @@ public class MonsterPartNameTests
     }
 
     [Fact]
-    public void UnavailableReplacedAndUntestedEntitiesDoNotExposeParts()
+    public void UnavailableReplacedAndUnknownEntitiesDoNotExposeParts()
     {
         var sample = new MonsterPartHealthReader.Sample(0, 21, 0x30000000, 16284, new ushort[10], new byte[80]);
         Assert.Empty(MonsterPartHealth.From(null, 21, sample.Entity));
         Assert.Empty(MonsterPartHealth.From(sample with { MonsterHealth = null }, 21, sample.Entity));
         Assert.Empty(MonsterPartHealth.From(sample, 21, sample.Entity + 0xEF0));
         Assert.Empty(MonsterPartHealth.From(sample with { Species = 22 }, 21, sample.Entity));
-        Assert.Empty(MonsterPartHealth.From(sample with { Species = 8 }, 8, sample.Entity));
+        Assert.Empty(MonsterPartHealth.From(sample with { Species = 255 }, 255, sample.Entity));
+    }
+
+    [Theory]
+    [InlineData(1, 6, "Head")]
+    [InlineData(8, 0, "Body")]
+    [InlineData(17, 5, "Head")]
+    [InlineData(21, 6, "Head")]
+    public void OtherCataloguedSpeciesUseTheirOwnOrder(int species, int index, string sourceName)
+    {
+        var sample = new MonsterPartHealthReader.Sample(0, species, 0x30000000, 10000,
+            Enumerable.Range(0, 10).Select(i => (ushort)(100 + i)).ToArray(), new byte[80]);
+        Assert.True(MonsterPartHealth.Supported(species));
+        Assert.Equal(sourceName, MonsterPartNameCatalog.Find(species, index));
+        var part = Assert.Single(MonsterPartHealth.From(sample, species, sample.Entity).Where(p => p.Index == index));
+        Assert.Equal(100 + index, part.Current);
     }
 }
