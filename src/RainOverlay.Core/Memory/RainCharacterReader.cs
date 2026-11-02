@@ -43,7 +43,7 @@ internal static class RainCharacterReader
         {
             Statistics = stats,
             ActiveSkills = Skills(skills, "SkillArmor"),
-            AutomaticSkills = Skills(automatic, "SkillArmor", new[]
+            AutomaticSkills = Skills(automatic, "SkillArmor", new (int Offset, string? Source)[]
             {
                 (12, "Arme"), (4, "Tête"), (6, "Torse"), (8, "Bras"), (10, "Taille"), (0, "Jambes")
             }),
