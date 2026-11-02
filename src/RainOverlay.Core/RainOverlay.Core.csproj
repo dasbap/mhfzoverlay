@@ -3,5 +3,6 @@
   <ItemGroup>
     <EmbeddedResource Include="Catalog/LegacyMonsterParts.json" LogicalName="RainOverlay.LegacyMonsterParts.json" />
     <EmbeddedResource Include="Catalog/LegacyGear.json.gz" LogicalName="RainOverlay.LegacyGear.json.gz" />
+    <EmbeddedResource Include="Catalog/FeriasReferences.bin" LogicalName="RainOverlay.FeriasReferences.bin" />
   </ItemGroup>
 </Project>
