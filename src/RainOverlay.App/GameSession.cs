@@ -11,6 +11,8 @@ internal sealed class GameSession : IDisposable
     private Process? process;
     private SnapshotPump? pump;
     private int processId;
+    private int equipmentRequested;
+    public bool EquipmentRequested { set => Volatile.Write(ref equipmentRequested, value ? 1 : 0); }
     private OverlaySnapshot stopped = OverlaySnapshot.Empty("Lecture arrêtée.");
     public bool Connected => Volatile.Read(ref pump) != null;
     public GameViewport? ForegroundViewport()
@@ -39,6 +41,7 @@ internal sealed class GameSession : IDisposable
                 var owner = memory;
                 var client = process;
                 var telemetry = new Telemetry(owner.Read, engine.Value);
+                var equipment = new EquipmentMonitor(() => RainEquipmentReader.Read(owner.Read, engine.Value));
                 Volatile.Write(ref processId, client.Id);
                 pump = new SnapshotPump(() =>
                 {
@@ -49,7 +52,7 @@ internal sealed class GameSession : IDisposable
                         var snapshot = telemetry.Poll(Environment.TickCount64);
                         if (snapshot.Status.StartsWith("Moteur inconnu", StringComparison.Ordinal))
                             return Disconnect(snapshot.Status);
-                        return snapshot;
+                        return snapshot with { Equipment = equipment.Poll(Environment.TickCount64, Volatile.Read(ref equipmentRequested) != 0) };
                     }
                 }, ex =>
                 {

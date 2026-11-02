@@ -46,6 +46,7 @@ public partial class MainWindow : Window
         controls.PartyCheck.Click += OptionsChanged;
         controls.DamageCheck.Click += OptionsChanged;
         controls.PartsCheck.Click += OptionsChanged;
+        controls.EquipmentRequested += requested => session.EquipmentRequested = requested;
         controls.CompactCheck.Click += OptionsChanged;
         controls.OpacitySlider.ValueChanged += OpacityChanged;
         controls.IntervalBox.SelectionChanged += IntervalChanged;
@@ -169,6 +170,7 @@ public partial class MainWindow : Window
     {
         snapshot = next; StatusText.Text = next.Status;
         controls.UpdateGroup(next);
+        controls.UpdateEquipment(next.Equipment);
         Width = settings.CompactCombat ? 320 : 490;
         DamageChart.Height = settings.CompactCombat ? 85 : 165;
         GraphPanel.Padding = new Thickness(settings.CompactCombat ? 8 : 12);

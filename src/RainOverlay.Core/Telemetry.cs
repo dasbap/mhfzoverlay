@@ -14,6 +14,7 @@ public sealed record OverlaySnapshot(string Status, MonsterReading[] Monsters, P
     long? ObservedLoss = null, double? ObservedDps = null, long? Unassigned = null,
     long? TeamEffect = null, double? TeamEffectDps = null, double? UnassignedDps = null)
 {
+    public EquipmentReading? Equipment { get; init; }
     public static OverlaySnapshot Empty(string status) => new(status, Array.Empty<MonsterReading>(), Array.Empty<PartyReading>());
 }
 

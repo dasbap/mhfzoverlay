@@ -5,9 +5,9 @@ using RainOverlay.Core;
 
 
 // Explicit, bounded diagnostic. Never started by the overlay.
-if (args.Length != 1 || (args[0] != "--capture-30s" && args[0] != "--parts-30s"))
+if (args.Length != 1 || (args[0] != "--capture-30s" && args[0] != "--parts-30s" && args[0] != "--equipment-once"))
 {
-    Console.WriteLine("Explicit live capture: --capture-30s or --parts-30s (read only, 30 seconds)");
+    Console.WriteLine("Explicit live capture: --capture-30s, --parts-30s or --equipment-once (read only)");
     return;
 }
 var clients = new[] { "client", "mhf" }.SelectMany(Process.GetProcessesByName).ToArray();
@@ -17,6 +17,12 @@ try
     using var memory = new ReadOnlyProcessMemory(clients[0].Id);
     var engine = MemoryModuleResolver.FindRainHgeEngine(memory)
         ?? throw new InvalidOperationException("Engine signatures not recognized. No gameplay reads.");
+    if (args[0] == "--equipment-once")
+    {
+        var equipment = RainEquipmentReader.Read(memory.Read, engine);
+        Console.WriteLine(JsonSerializer.Serialize(new { Status = equipment == null ? "Equipment unavailable" : "Recognized equipment", Equipment = equipment }, new JsonSerializerOptions { WriteIndented = true }));
+        return;
+    }
     var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RainOverlay", "diagnostics");
     Directory.CreateDirectory(folder);
     bool partsMode = args[0] == "--parts-30s";
