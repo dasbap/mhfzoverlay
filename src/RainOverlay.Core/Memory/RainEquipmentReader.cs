@@ -60,11 +60,6 @@ public static class RainEquipmentReader
             var name = GearCatalog.Find(part.Item2, id);
             if (name != null) pieces.Add(new(part.Item1, id, name, null, Decorations(gear, part.Item3), Array.Empty<EquipmentSigil>()));
         }
-        var after = Read(actor + 0x3A0, 0x70);
-        var headerAfter = Read(actor, 0x12);
-        if (after == null || !gear.SequenceEqual(after) || headerAfter == null || !header.SequenceEqual(headerAfter)
-            || !Same(area, Read(engine + 0xDC6BF48, 2)) || !Same(quest, Read(engine + 0xEBEE53C, 2))
-            || RainLocalActorReader.Read(Read, engine) != 0) return null;
         // Failed/torn sigils are omitted independently; never replaced by an empty or invented sigil.
         foreach (var block in sigilBlocks)
             if (!Same(block.Bytes, Read(block.Address, block.Bytes.Length)))
@@ -80,7 +75,14 @@ public static class RainEquipmentReader
                 if (name != null) pieces.Add(new($"Cuff {i + 1}", id, name, null,
                     Array.Empty<EquipmentDecoration>(), Array.Empty<EquipmentSigil>()));
             }
-        return new(pieces.ToArray());
+        var character = RainCharacterReader.Enrich(new(pieces.ToArray()) { WeaponType = weaponType }, Read, engine,
+            BitConverter.ToUInt16(quest) != 0);
+        var after = Read(actor + 0x3A0, 0x70);
+        var headerAfter = Read(actor, 0x12);
+        if (after == null || !gear.SequenceEqual(after) || headerAfter == null || !header.SequenceEqual(headerAfter)
+            || !Same(area, Read(engine + 0xDC6BF48, 2)) || !Same(quest, Read(engine + 0xEBEE53C, 2))
+            || RainLocalActorReader.Read(Read, engine) != 0) return null;
+        return character;
     }
 
     private static bool Same(byte[] before, byte[]? after) => after != null && before.SequenceEqual(after);

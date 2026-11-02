@@ -61,6 +61,10 @@ identifie l'application ; il ne corrige pas cette incompatibilité.
 - Onglet **Équipement** : ensemble local, décorations, effets des sigils et cuffs.
   Champs inconnus masqués ; voir [le relevé et les limites](docs/equipment.fr.md).
 
+- Fiche du chasseur dans le menu : défense, attaques de personnage et d’arme
+  distinctes, résistances, talents actifs/automatiques/Zénith et icônes de pièces.
+  Voir [les lectures vérifiées et champs indisponibles](docs/character-sheet.fr.md).
+
 ## Limites explicites
 
 Le premier PV lu n'est **jamais** utilisé comme maximum. Sans maximum validé,
@@ -100,8 +104,8 @@ Voir `scripts/Build.ps1`. Le script restaure, lance uniquement les tests simulé
 puis compile une application Windows x86 autonome. Il ne lance ni jeu ni overlay.
 Le SDK .NET 10 est fixé dans `global.json`. La copie locale utilisée ici est
 `.tools\sdk10\dotnet.exe`, à fournir au paramètre `-Dotnet` du script.
-La version **0.1.15** utilise le dossier immuable
-`artifacts\versions\0.1.15\win-x86`. Chaque build conserve son manifeste, ses
+La version **0.1.16** utilise le dossier immuable
+`artifacts\versions\0.1.16\win-x86`. Chaque build conserve son manifeste, ses
 sources et ses résultats de tests. Les versions précédentes restent disponibles.
 Voir [les commandes de versionnement et de rétro-développement](docs/versioning.fr.md).
 Une application autonome WPF embarque le runtime, ce qui explique la taille du

@@ -1,7 +1,7 @@
 MIT License
 
 Copyright (c) 2022 Doriel Rivalet
-Copyright (c) Doriel Rivalet 2024 (EZlion monster part names)
+Copyright (c) Doriel Rivalet 2024 (EZlion monster part, equipment and skill names)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -1,0 +1,74 @@
+using MHFZ_Overlay.Services.Memory;
+
+namespace RainOverlay.Core;
+
+/// <summary>Called only inside a signature-checked, local-zero equipment acquisition.</summary>
+internal static class RainCharacterReader
+{
+    internal static EquipmentReading Enrich(EquipmentReading gear, Func<long, int, byte[]?> rawRead, long engine, bool inQuest)
+    {
+        byte[]? Read(long offset, int length) => MemoryReadGuard.Read(rawRead, engine + offset, length);
+        // Capture all fields before verifying them again. Dynamic or partial fields disappear
+        // independently; they must not suppress stable equipment or become fabricated zeroes.
+        var defenseAttack = Read(0xDC6BEF8, 4);
+        var attack = Read(0xE7FE4F0, 2);
+        // These combat fields are zero/stale in town, even with a valid equipment block.
+        var health = inQuest ? Read(0xE7FE178, 2) : null;
+        var stamina = inQuest ? Read(0xDC6BF4C, 2) : null;
+        var resistance = Read(0xDC6C360, 20); // actor zero + 0xC10, same as RainPartyReader
+        var skills = Read(0xDC6C31C, 38);
+        var automatic = Read(0xDC6C346, 14);
+        var zenith = Read(0xDCD1DC8, 14);
+        byte[]? Stable(byte[]? before, long offset) => before != null
+            && Read(offset, before.Length) is byte[] after && before.SequenceEqual(after) ? before : null;
+        defenseAttack = Stable(defenseAttack, 0xDC6BEF8);
+        attack = Stable(attack, 0xE7FE4F0);
+        health = Stable(health, 0xE7FE178);
+        stamina = Stable(stamina, 0xDC6BF4C);
+        resistance = Stable(resistance, 0xDC6C360);
+        skills = Stable(skills, 0xDC6C31C);
+        automatic = Stable(automatic, 0xDC6C346);
+        zenith = Stable(zenith, 0xDCD1DC8);
+        int? defense = PositiveWord(defenseAttack, 0);
+        float[]? values = resistance == null ? null
+            : Enumerable.Range(0, 5).Select(i => BitConverter.ToSingle(resistance, i * 4)).ToArray();
+        if (defense == null || values?.Any(v => !float.IsFinite(v) || v is < -1000 or > 1000) == true) values = null;
+        var trueAttack = PositiveWord(defenseAttack, 2);
+        var stats = new PlayerStatistics(defense, PositiveWord(attack, 0), trueAttack,
+            Word(health), Word(stamina), values)
+        {
+            DisplayedAttack = WeaponAttackDisplay.FromTrueAttack(trueAttack, gear.WeaponType)
+        };
+        return gear with
+        {
+            Statistics = stats,
+            ActiveSkills = Skills(skills, "SkillArmor"),
+            AutomaticSkills = Skills(automatic, "SkillArmor", new[]
+            {
+                (12, "Arme"), (4, "Tête"), (6, "Torse"), (8, "Bras"), (10, "Taille"), (0, "Jambes")
+            }),
+            ZenithSkills = Skills(zenith, "SkillZenith")
+        };
+    }
+
+    private static int? Word(byte[]? data) => data == null || BitConverter.ToUInt16(data) == ushort.MaxValue
+        ? null : BitConverter.ToUInt16(data);
+    private static int? PositiveWord(byte[]? data, int offset) => data != null
+        && BitConverter.ToUInt16(data, offset) is > 0 and < ushort.MaxValue
+        ? BitConverter.ToUInt16(data, offset) : null;
+    private static EquipmentSkill[]? Skills(byte[]? bytes, string table, (int Offset, string? Source)[]? sources = null)
+    {
+        if (bytes == null) return null;
+        var result = new List<EquipmentSkill>();
+        var offsets = sources ?? Enumerable.Range(0, bytes.Length / 2).Select(i => (i * 2, (string?)null)).ToArray();
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            int id = BitConverter.ToUInt16(bytes, offsets[i].Item1);
+            var name = GearCatalog.Find(table, id);
+            // Rain's label for native skill 499 was observed in the supplied game sheet.
+            if (table == "SkillArmor" && id == 499 && name != null) name = "Crit Conversion";
+            if (name != null) result.Add(new(i + 1, id, name, offsets[i].Item2));
+        }
+        return result.ToArray();
+    }
+}
