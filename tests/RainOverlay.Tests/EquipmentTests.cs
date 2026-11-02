@@ -123,4 +123,53 @@ public class EquipmentTests
         Assert.Null(monitor.Poll(510, true)); Assert.Equal(2, reads);
         Assert.Null(monitor.Poll(511, false)); Assert.Null(monitor.Poll(512, true)); Assert.Equal(3, reads);
     }
+
+    [Theory]
+    [InlineData(125, "AoE Attack")] [InlineData(126, "AoE Element")]
+    [InlineData(127, "AoE Affinity")] [InlineData(128, "AoE Status")]
+    [InlineData(129, "AoE Stun")] [InlineData(130, "AoE Healing")]
+    [InlineData(131, "AoE All Resistance")]
+    public void AreaEffectsAreReadFromTheRemainingWeaponSocket(ushort id, string name)
+    {
+        // Two decorations leave one sigil record: this must not depend on three free sockets.
+        var gear = memory[Actor + 0x3A0]; Put(gear, 0x66, 15071); Put(gear, 0x68, 15071);
+        var sigil = memory[Engine + 0xE830E14]; Put(sigil, 0, id); Put(sigil, 6, 6);
+        var effect = Assert.Single(Assert.Single(ReadGear()!.Pieces[0].Sigils).Effects);
+        Assert.Equal(name, effect.Name); Assert.Equal(6, effect.Value);
+        Assert.Equal(2, ReadGear()!.Pieces[0].Decorations.Length);
+    }
+
+    [Fact]
+    public void OathAreaEffectsKeepTheirIndependentNativeValues()
+    {
+        // Synthetic values; only the user's all-resistance +6 was reported, not the other rolls.
+        var sigil = memory[Engine + 0xE830E14];
+        Put(sigil, 0, 129); Put(sigil, 2, 128); Put(sigil, 4, 131);
+        Put(sigil, 6, 3); Put(sigil, 8, 4); Put(sigil, 10, 6);
+        Assert.Equal(new[] { new SigilEffect("AoE Stun", 3), new SigilEffect("AoE Status", 4),
+            new SigilEffect("AoE All Resistance", 6) }, Assert.Single(ReadGear()!.Pieces[0].Sigils).Effects);
+        memory.Remove(Engine + 0xE830E14);
+        Assert.Empty(ReadGear()!.Pieces[0].Sigils);
+    }
+
+    [Fact]
+    public void AreaEffectsDoNotRelaxUnknownValueOrPartialReadGuards()
+    {
+        var sigil = memory[Engine + 0xE830E14];
+        Put(sigil, 0, 132); Assert.Empty(ReadGear()!.Pieces[0].Sigils);
+        Put(sigil, 0, 131); Put(sigil, 6, 256); Assert.Empty(ReadGear()!.Pieces[0].Sigils);
+        Put(sigil, 6, 6); memory[Engine + 0xE830E14] = sigil.Take(11).ToArray();
+        Assert.Empty(ReadGear()!.Pieces[0].Sigils);
+    }
+
+    [Fact]
+    public void AreaEffectsCanCoexistWithOrdinarySigils()
+    {
+        var sigil = new byte[12]; Put(sigil, 0, 131); Put(sigil, 6, 6);
+        memory[Engine + 0xE830E20] = sigil;
+        var sigils = ReadGear()!.Pieces[0].Sigils;
+        Assert.Equal(2, sigils.Length);
+        Assert.Equal(13, Assert.Single(sigils[0].Effects).Value);
+        Assert.Equal(new SigilEffect("AoE All Resistance", 6), Assert.Single(sigils[1].Effects));
+    }
 }

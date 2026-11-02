@@ -18,3 +18,9 @@ n'est accordée par la licence MIT du code de RainOverlay.
 Aucun script JavaScript du site n'est exécuté ou embarqué dans l'application.
 Les règles d'import, la provenance et les limites sont décrites dans
 les sources sous docs/upgrade-planner.fr.md et tools/FeriasImport.
+
+À partir de 0.1.18, les correspondances factuelles des effets de sigil 125 à
+131 sont complétées à partir de Monster-Hunter-Frontier-Patterns, contributeurs
+du projet, commit 3b153724f4d382d5bfb875a827e85b26b40083c9 :
+https://github.com/var-username/Monster-Hunter-Frontier-Patterns/blob/3b153724f4d382d5bfb875a827e85b26b40083c9/patterns/mhfdat/sigil.hexpat
+Aucun code de lecture de ces formats de fichier n'est repris ni exécuté.
