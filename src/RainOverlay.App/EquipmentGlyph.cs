@@ -8,14 +8,38 @@ namespace RainOverlay.App;
 internal static class EquipmentGlyph
 {
     // Slot silhouettes are native vectors. The weapon masks come from the old project's icons.
-    public static FrameworkElement Create(EquipmentPiece piece, int? weaponType)
+    public static FrameworkElement Create(EquipmentPiece piece, int? weaponType, int? referenceRarity = null)
     {
         bool weapon = piece.Slot == "Arme";
         // Rarity/level colors have no validated source yet. Never substitute a category color.
-        var color = UiTheme.Brush("TextBrush");
+        var referenceHex = FeriasAppearance.RarityColor(referenceRarity);
+        var color = referenceHex == null ? UiTheme.Brush("TextBrush")
+            : new SolidColorBrush((Color)ColorConverter.ConvertFromString(referenceHex));
         var grid = new Grid { Width = 48, Height = 48, ToolTip = piece.Slot };
         var icon = weapon ? EquipmentAppearance.WeaponIcon(weaponType) : null;
-        if (icon != null)
+        if (FeriasAppearance.ArmorIcon(piece.Slot) is int tile)
+        {
+            var bitmap = new System.Windows.Media.Imaging.BitmapImage(new Uri($"pack://application:,,,/Assets/Ferias/tile{tile:D3}.png"));
+            System.Windows.Media.Imaging.BitmapSource source = bitmap;
+            if (referenceHex != null)
+            {
+                var converted = new System.Windows.Media.Imaging.FormatConvertedBitmap(bitmap, PixelFormats.Bgra32, null, 0);
+                int stride = converted.PixelWidth * 4;
+                var pixels = new byte[stride * converted.PixelHeight]; converted.CopyPixels(pixels, stride, 0);
+                var tint = ((SolidColorBrush)color).Color;
+                for (int p = 0; p < pixels.Length; p += 4)
+                {
+                    int light = (pixels[p] + pixels[p + 1] + pixels[p + 2]) / 3;
+                    if (light <= 32) continue; // preserve the black outline and details
+                    pixels[p] = (byte)(tint.B * light / 255); pixels[p + 1] = (byte)(tint.G * light / 255); pixels[p + 2] = (byte)(tint.R * light / 255);
+                }
+                source = System.Windows.Media.Imaging.BitmapSource.Create(converted.PixelWidth, converted.PixelHeight,
+                    96, 96, PixelFormats.Bgra32, null, pixels, stride);
+            }
+            source.Freeze();
+            grid.Children.Add(new Image { Source = source, Margin = new Thickness(5), Stretch = Stretch.Uniform });
+        }
+        else if (icon != null)
         {
             var mask = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(
                 new Uri($"pack://application:,,,/Assets/Equipment/{icon}.png"))) { Stretch = Stretch.Uniform };

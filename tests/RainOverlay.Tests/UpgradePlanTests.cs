@@ -16,7 +16,7 @@ public class UpgradePlanTests
         var from = new EquipmentStage(item.Key, 1);
         var result = UpgradePlan.Resolve(new[] { item }, from, new(item.Key, 3));
         Assert.Equal(UpgradePlanStatus.Upgrade, result.Status); Assert.Equal(2, result.Steps.Length);
-        Assert.Equal(5, Assert.Single(result.Materials!).Quantity); Assert.Equal(200, result.Zenny);
+        Assert.Equal(5, Assert.Single(result.Materials!).Quantity);
         Assert.Equal(1, from.Level);
     }
     [Fact]
@@ -99,6 +99,18 @@ public class UpgradePlanTests
         Assert.Equal("3412A", catalog.Match(piece, 3)!.Key);
         Assert.Null(catalog.Match(piece with { Name = "Different Rain weapon" }, 3));
         Assert.Null(catalog.Match(piece, 2));
+    }
+    [Fact]
+    public void AllFivePreviouslyObservedArmorPiecesHaveAnExactReferenceMatch()
+    {
+        var catalog = FeriasReferenceCatalog.Shared.Value;
+        foreach (var part in new[] { ("Tête", "ArmorHead", 11923), ("Torse", "ArmorChest", 12540),
+            ("Bras", "ArmorArms", 10989), ("Taille", "ArmorWaist", 11211), ("Jambes", "ArmorLegs", 12385) })
+        {
+            var piece = new EquipmentPiece(part.Item1, part.Item3, GearCatalog.Find(part.Item2, part.Item3)!, null,
+                Array.Empty<EquipmentDecoration>(), Array.Empty<EquipmentSigil>());
+            Assert.NotNull(catalog.Match(piece, 3));
+        }
     }
     [Fact]
     public void CorruptOrTruncatedReferenceArchiveIsRejected()

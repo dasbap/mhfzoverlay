@@ -5,9 +5,9 @@ using RainOverlay.Core;
 
 
 // Explicit, bounded diagnostic. Never started by the overlay.
-if (args.Length != 1 || (args[0] != "--capture-30s" && args[0] != "--parts-30s" && args[0] != "--equipment-once"))
+if (args.Length != 1 || (args[0] != "--capture-30s" && args[0] != "--parts-30s" && args[0] != "--equipment-once" && args[0] != "--critical-once"))
 {
-    Console.WriteLine("Explicit live capture: --capture-30s, --parts-30s or --equipment-once (read only)");
+    Console.WriteLine("Explicit live capture: --capture-30s, --parts-30s, --equipment-once or --critical-once (read only)");
     return;
 }
 var clients = new[] { "client", "mhf" }.SelectMany(Process.GetProcessesByName).ToArray();
@@ -17,6 +17,27 @@ try
     using var memory = new ReadOnlyProcessMemory(clients[0].Id);
     var engine = MemoryModuleResolver.FindRainHgeEngine(memory)
         ?? throw new InvalidOperationException("Engine signatures not recognized. No gameplay reads.");
+    if (args[0] == "--critical-once")
+    {
+        var equipment = RainEquipmentReader.Read(memory.Read, engine);
+        if (equipment == null) throw new InvalidOperationException("Local equipment unavailable. Research refused.");
+        byte[]? Read(long offset, int count) => MemoryReadGuard.Read(memory.Read, engine + offset, count);
+        var area = Read(0xDC6BF48, 2); var quest = Read(0xEBEE53C, 2);
+        var bytes = Read(0xDC6BEF0, 0x80); // actor zero + 0x7A0, bounded native-stat neighborhood
+        var after = Read(0xDC6BEF0, 0x80);
+        if (bytes == null || after == null || !bytes.SequenceEqual(after)
+            || area == null || quest == null || Read(0xDC6BF48, 2) is not byte[] areaAfter || !area.SequenceEqual(areaAfter)
+            || Read(0xEBEE53C, 2) is not byte[] questAfter || !quest.SequenceEqual(questAfter)
+            || RainLocalActorReader.Read(memory.Read, engine) != 0 || !MemoryModuleResolver.IsKnownHgeEngine(memory.Read, engine))
+            throw new InvalidOperationException("Stat block or context unstable. Research discarded.");
+        var gearAfter = RainEquipmentReader.Read(memory.Read, engine);
+        if (gearAfter == null || equipment.WeaponType != gearAfter.WeaponType
+            || JsonSerializer.Serialize(equipment.Pieces) != JsonSerializer.Serialize(gearAfter.Pieces))
+            throw new InvalidOperationException("Equipment changed. Research discarded.");
+        Console.WriteLine(JsonSerializer.Serialize(new { Status = "Research only; no affinity reader validated", equipment.Statistics,
+            Words = Enumerable.Range(0, bytes.Length / 2).Select(i => new { ActorOffset = $"0x{0x7A0 + i * 2:X}", Value = BitConverter.ToUInt16(bytes, i * 2) }) }, new JsonSerializerOptions { WriteIndented = true }));
+        return;
+    }
     if (args[0] == "--equipment-once")
     {
         var equipment = RainEquipmentReader.Read(memory.Read, engine);

@@ -36,7 +36,7 @@ if ($LASTEXITCODE) { throw 'Simulated tests failed' }
 & $Dotnet publish src/RainOverlay.App -c Release -o $stage "-p:InformationalVersion=$information" '-p:IncludeSourceRevisionInInformationalVersion=false'
 if ($LASTEXITCODE) { throw 'Publish failed' }
 & (Join-Path $PSScriptRoot 'Audit.ps1') -Binary (Join-Path $stage 'RainOverlay.exe')
-Copy-Item -LiteralPath (Join-Path $root 'README.md'),(Join-Path $root 'LICENSE.md') -Destination $stage
+    Copy-Item -LiteralPath (Join-Path $root 'README.md'),(Join-Path $root 'LICENSE.md'),(Join-Path $root 'THIRD_PARTY_NOTICES.md') -Destination $stage
 $dotnetRoot = Split-Path (Get-Command $Dotnet).Source -Parent
 if (Test-Path (Join-Path $dotnetRoot 'LICENSE.txt')) {
     Copy-Item -LiteralPath (Join-Path $dotnetRoot 'LICENSE.txt') -Destination (Join-Path $stage 'DOTNET-LICENSE.txt')

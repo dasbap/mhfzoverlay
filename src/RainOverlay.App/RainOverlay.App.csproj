@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>RainOverlay</AssemblyName>
-    <Version>0.1.16</Version>
+    <Version>0.1.17</Version>
     <RuntimeIdentifier>win-x86</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
@@ -13,6 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets/Equipment/*.png" />
+    <Resource Include="Assets/Ferias/*.png" />
     <ProjectReference Include="../RainOverlay.Core/RainOverlay.Core.csproj" />
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
   </ItemGroup>

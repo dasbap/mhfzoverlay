@@ -143,6 +143,7 @@ using (var output = new BinaryWriter(new FileStream(args[1], FileMode.CreateNew,
     foreach (var block in blocks) output.Write(block);
 }
 Console.WriteLine($"{all.Count} reference items, {groups.Length} indexed families, {new FileInfo(args[1]).Length:N0} bytes. Unknown recipes remain null.");
+Console.WriteLine($"Largest family: {groups.Max(g => g.Length)} entries; {groups.Max(g => g.Sum(e => e.Levels.Length))} level records.");
 return 0;
 
 ReferenceMaterial[]? Recipe(string key, int level, char method) => !ambiguous.Contains((key, level, method))

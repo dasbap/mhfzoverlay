@@ -10,17 +10,28 @@ public partial class ControlsWindow : Window
     private ElementalDefenseRow[] defenseRows = Array.Empty<ElementalDefenseRow>();
     private string? equipmentKey;
     private EquipmentReading? equipment;
+    private readonly UpgradePlannerView upgrades;
     public event Action<bool>? EquipmentRequested;
     public ControlsWindow()
     {
         InitializeComponent();
+        upgrades = new UpgradePlannerView();
+        UpgradeHost.Content = upgrades;
         Title = $"RainOverlay {BuildInfo.Version} — Configuration";
         BuildVersionLabel.Text = $"Configuration · {BuildInfo.FullVersion}";
         MenuTabs.SelectionChanged += (_, e) =>
         {
-            if (ReferenceEquals(e.Source, MenuTabs)) EquipmentRequested?.Invoke(EquipmentTab.IsSelected && IsVisible);
+            if (ReferenceEquals(e.Source, MenuTabs))
+            {
+                upgrades.UpdateEquipment(UpgradeTab.IsSelected && IsVisible ? equipment : null);
+                EquipmentRequested?.Invoke((EquipmentTab.IsSelected || UpgradeTab.IsSelected) && IsVisible);
+            }
         };
-        IsVisibleChanged += (_, _) => EquipmentRequested?.Invoke(EquipmentTab.IsSelected && IsVisible);
+        IsVisibleChanged += (_, _) =>
+        {
+            upgrades.UpdateEquipment(UpgradeTab.IsSelected && IsVisible ? equipment : null);
+            EquipmentRequested?.Invoke((EquipmentTab.IsSelected || UpgradeTab.IsSelected) && IsVisible);
+        };
         Closing += (_, e) => { if (!shutdown) { e.Cancel = true; Hide(); } };
         StateChanged += (_, _) =>
         {
@@ -41,6 +52,7 @@ public partial class ControlsWindow : Window
 
     public void UpdateEquipment(EquipmentReading? current)
     {
+        upgrades.UpdateEquipment(UpgradeTab.IsSelected && IsVisible ? current : null);
         if (ReferenceEquals(equipment, current)) return;
         equipment = current;
         var key = current == null ? null : JsonSerializer.Serialize(current);

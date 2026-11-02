@@ -3,7 +3,7 @@ namespace RainOverlay.Core;
 public sealed record EquipmentStage(string Key, int Level);
 public enum UpgradePlanStatus { Unchanged, Upgrade, ComparisonOnly, Unavailable, Ambiguous }
 public sealed record UpgradePlanResult(UpgradePlanStatus Status, ReferenceLevel[] Steps,
-    ReferenceMaterial[]? Materials, long? Zenny);
+    ReferenceMaterial[]? Materials);
 public sealed record MaterialTotal(int ItemId, long Quantity);
 
 /// <summary>Reference paths only. No refunds, guessed recipes, or changes to observed equipment.</summary>
@@ -45,7 +45,6 @@ public static class UpgradePlan
             path.Add(items[stage.Key].Levels.Single(l => l.Number == stage.Level));
         path.Reverse();
         ReferenceMaterial[]? materials = null;
-        long? money = null;
         if (path.All(l => l.Materials != null))
         {
             try
@@ -55,8 +54,8 @@ public static class UpgradePlan
             }
             catch (OverflowException) { return Result(UpgradePlanStatus.Unavailable); }
         }
-        if (path.All(l => l.Zenny.HasValue)) money = path.Sum(l => l.Zenny!.Value);
-        return new(UpgradePlanStatus.Upgrade, path.ToArray(), materials, money);
+        // Source prices can use z or Gz. No monetary aggregate without a validated currency per step.
+        return new(UpgradePlanStatus.Upgrade, path.ToArray(), materials);
     }
 
     public static MaterialTotal[]? Total(IEnumerable<UpgradePlanResult> plans)
@@ -67,5 +66,5 @@ public static class UpgradePlan
         return selected.SelectMany(p => p.Materials!).GroupBy(m => m.ItemId)
             .Select(g => new MaterialTotal(g.Key, g.Sum(m => (long)m.Quantity))).OrderBy(m => m.ItemId).ToArray();
     }
-    private static UpgradePlanResult Result(UpgradePlanStatus status) => new(status, Array.Empty<ReferenceLevel>(), null, null);
+    private static UpgradePlanResult Result(UpgradePlanStatus status) => new(status, Array.Empty<ReferenceLevel>(), null);
 }

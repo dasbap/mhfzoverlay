@@ -125,6 +125,11 @@
      <StackPanel x:Name="EquipmentCards"/>
     </StackPanel></ScrollViewer>
    </TabItem>
+   <TabItem x:Name="UpgradeTab" Header="Améliorations">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <ContentControl x:Name="UpgradeHost"/>
+    </ScrollViewer>
+   </TabItem>
    <TabItem Header="Compatibilité">
     <StackPanel>
      <Border Style="{StaticResource Section}"><StackPanel>
