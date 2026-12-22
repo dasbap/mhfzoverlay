@@ -1,129 +1,81 @@
-# RainOverlay — MVP indépendant
+# RainOverlay
 
-Projet recréé dans `C:\save\perso\mhfzz-overlay`, à partir des lecteurs Rain du
-projet `C:\save\perso\mhfz-overlay`. L'original et ses paramètres sont conservés.
+RainOverlay est un overlay indépendant pour Monster Hunter Frontier Z. Il affiche des informations de combat et des données du chasseur dans une interface WPF transparente.
 
-**Ne pas considérer ce MVP comme accepté par la protection Rain.** Les refus
-048-119 (`MHFZ_Overlay.exe`) et 012-22 ont déjà été signalés. Une sonde courte
-capable de lire les PV ne valide pas une lecture permanente. Le nouveau nom
-identifie l'application ; il ne corrige pas cette incompatibilité.
+## Fonctionnalités
 
-## Ce qui est implémenté
+### Combat
 
-- PV courants de quatre emplacements de monstres, avec confirmation entre échantillons.
-- Noms issus du catalogue local de l'ancien overlay, résolus à partir de
-  l'identifiant déjà validé. Aucun lecteur mémoire ou accès réseau supplémentaire.
-- Pertes de PV observées par monstre, total observé et DPS sur une fenêtre de 5 s.
-- Parties renseignées dans le catalogue d'origine : noms en petit sous les PV
-  globaux, sans maximum ni pourcentage déduit. Données indisponibles masquées.
-- Groupe et compagnons : identité d'emplacement, nom et résistances lorsqu'ils
-  sont lisibles et cohérents. **Aucune attribution estimée n'est affichée** :
-  sans preuve d'auteur, la perte de PV reste non attribuée et le DPS individuel
-  reste indisponible. Les noms et défenses élémentaires restent consultables.
-- Consommations Ice Age et explosions Tonfa reconnues par les lecteurs Rain
-  d'origine : canal DoT/équipe séparé, sans ajout de dégâts calculés au total.
-- Échantillonnage de combat séparé du rendu, période demandée de 10 ms ;
-  l'affichage reste réglable à 50/100 ms. L'intervalle effectif dépend des lectures.
-- HUD WPF transparent avec cartes compactes inspirées de HunterPie : PV du
-  monstre et graphique DPS sur 60 secondes. Courbes distinctes pour le total
-  observé, les effets collectifs confirmés et le non attribué.
-  Aucun widget sans données fiables n'est affiché.
-- Mode combat compact activé par défaut, sans résistances ni mentions
-  d'emplacement. Aucun panneau individuel estimé n'est affiché. Le graphique
-  reste masqué avant les premiers dégâts observés.
-  Largeur du panneau : 320 px ; tracé du graphique : 85 px de haut.
-  Le menu Affichage permet de revenir à une présentation plus large.
-- Onglet **Groupe** dans le menu : résistances feu, eau, foudre, glace et dragon
-  des membres validés, sans les réintroduire dans le HUD de combat.
-- Nombres flottants au premier plan : trois maximum, durée de 0,8 seconde,
-  légère montée et fondu, sans fond ni capture des clics. Les baisses de PV
-  observées rapprochées sont regroupées pendant 120 ms, sans doublon.
-  Ils apparaissent seulement quand le jeu connecté est au premier plan.
-  Le menu Affichage permet de les désactiver et de régler position et taille.
-- Menu dans une fenêtre séparée : Général, Affichage, Groupe, Équipement,
-  Améliorations et Compatibilité.
-  Fermer ou réduire masque tout le menu, sans bandeau permanent « RAIN / Menu ».
-  Un clic sur l'icône RainOverlay dans la zone de notification le rouvre.
-  Fermer le menu laisse le HUD et la lecture actifs. Contrôles de connexion,
-  arrêt, opacité, groupe, dégâts, fréquence et signalement d'incompatibilité.
-- Chaque widget PV peut être déplacé indépendamment depuis le mode édition
-  du menu Affichage. Les positions sont enregistrées après glisser-déposer.
-  Sans données, des repères de placement apparaissent seulement en mode édition.
-- Paramètres isolés sous `%LOCALAPPDATA%\RainOverlay`, communs aux versions,
-  avec sauvegardes et protection des champs inconnus lors d'un retour en arrière.
-  Voir [le déplacement et la persistance](docs/layout-and-settings.fr.md).
-- Mutex propre à RainOverlay. Les autres overlays ne sont ni bloqués ni fermés.
-- En cas d'erreur, le dialogue affiche la cause profonde et indique le journal
-  complet sous `%LOCALAPPDATA%\RainOverlay\crash-*.log` (aucun envoi réseau).
-- Palette sombre unifiée avec contrôles et états sélectionnés contrastés.
-  L'opacité règle uniquement les fonds du HUD, entre 80 et 100 %, sans atténuer
-  les textes. Les nombres flottants gardent leur contour sombre et leur fondu.
+- Affichage des PV courants de quatre emplacements de monstres, avec confirmation entre les échantillons.
+- Résolution des noms à partir du catalogue local intégré.
+- Suivi des pertes de PV observées, du total des dégâts observés et du DPS calculé sur une fenêtre de cinq secondes.
+- Affichage des dégâts non attribués lorsque leur origine ne peut pas être établie de manière fiable.
+- Reconnaissance de certaines consommations Ice Age et explosions Tonfa. Ces effets sont affichés séparément et ne sont pas ajoutés artificiellement au total des dégâts.
+- Échantillonnage du combat indépendant du rendu, avec une période demandée de 10 ms. La fréquence d'affichage est réglable à 50 ou 100 ms ; l'intervalle réel dépend du temps nécessaire aux lectures.
 
-- Onglet **Équipement** : ensemble local, décorations, effets des sigils et cuffs.
-  Champs inconnus masqués ; voir [le relevé et les limites](docs/equipment.fr.md).
+### Interface
 
-- Fiche du chasseur dans le menu : défense, attaques de personnage et d’arme
-  distinctes, résistances, talents actifs/automatiques/Zénith et icônes de pièces.
-  Voir [les lectures vérifiées et champs indisponibles](docs/character-sheet.fr.md).
+- HUD transparent et compact avec cartes de PV et graphique DPS sur 60 secondes.
+- Courbes distinctes pour les dégâts observés, les effets collectifs confirmés et les dégâts non attribués.
+- Mode combat compact activé par défaut.
+- Onglet **Groupe** affichant les résistances élémentaires des membres validés.
+- Nombres flottants affichés au premier plan, regroupés lorsque plusieurs variations de PV sont observées à très court intervalle.
+- Menu séparé avec les sections Général, Affichage, Groupe, Équipement, Améliorations et Compatibilité.
+- Widgets de PV déplaçables indépendamment depuis le mode édition. Leurs positions sont conservées.
+- Opacité, taille, position et visibilité des éléments configurables.
+- Paramètres enregistrés dans le répertoire de données utilisateur de l'application.
+- Icône dans la zone de notification permettant de rouvrir le menu. Fermer le menu ne ferme pas le HUD ni la lecture.
 
-- Onglet **Améliorations** : comparaison de niveaux/rangs Ferias, sélection de
-  plusieurs pièces et cumul des matériaux connus. Icônes Ferias et sauvegarde
-  des comparaisons ; [provenance et limites](docs/upgrade-planner.fr.md).
+### Équipement et personnage
 
-## Limites explicites
+- Onglet **Équipement** : ensemble équipé, décorations, effets des sigils et cuffs.
+- Fiche du chasseur : défense, attaques du personnage et de l'arme, résistances, talents actifs, automatiques et Zénith.
+- Onglet **Améliorations** : comparaison des niveaux et rangs Ferias, sélection de plusieurs pièces et cumul des matériaux connus.
 
-Le premier PV lu n'est **jamais** utilisé comme maximum. Sans maximum validé,
-le pourcentage et la barre proportionnelle sont masqués. Les statuts détaillés (poison, rage,
-paralysie, etc.) et la projection au-dessus du monstre ne sont pas implémentés :
-les dégâts sont visibles dans sa carte et dans une zone d'écran réglable,
-sans suivi du point d'impact ni attribution forcée à un joueur.
-Un identifiant absent du catalogue ou nécessitant un contexte de variante non
-validé reste affiché comme « Monstre ID ». Aucun nom de variante n'est supposé.
+Les champs qui ne peuvent pas être lus ou validés sont masqués plutôt que complétés par estimation. Les détails sont documentés dans :
+- [Équipement](docs/equipment.fr.md)
+- [Fiche du personnage](docs/character-sheet.fr.md)
+- [Planificateur d'améliorations](docs/upgrade-planner.fr.md)
 
-Les dégâts sont des **pertes de PV échantillonnées**, pas un journal exhaustif
-des coups. Les variations entre lectures, les soins, les phases, les chargements,
-les données illisibles et la connexion en cours de quête peuvent limiter le suivi.
-Le DPS observé = somme des pertes acceptées durant les 5 dernières secondes / 5.
-L'attribution individuelle reste estimée, même quand les pointeurs et compteurs
-sont cohérents. Les effets différés spécifiques ne sont pas attribués par un
-lecteur dédié dans ce MVP ; conserver les valeurs inconnues est préférable à
-une attribution forcée. Les totaux sont réinitialisés à chaque changement de
-quête, zone, étage ou composition visible du groupe, ainsi qu'à chaque reconnexion.
+## Limites
 
-La fermeture du jeu ferme le handle et efface l'affichage. Une signature devenue
-inconnue arrête la connexion. Aucune reconnexion automatique. Un chargement
-efface les valeurs et invalide les lignes de base ; la lecture continue seulement
-dans la session déjà explicitement connectée.
+Le premier niveau de PV lu n'est jamais considéré comme le maximum du monstre. En l'absence d'un maximum validé, le pourcentage et la barre proportionnelle ne sont pas affichés.
 
-## Garanties de conception
+Les dégâts correspondent à des pertes de PV échantillonnées et non à un journal exhaustif des coups. Les variations entre les lectures, les soins, les phases, les chargements, les données illisibles et la connexion en cours de quête peuvent affecter le suivi.
 
-Manifest `asInvoker`, handle `0x410` (query/read), tailles et adresses vérifiées,
-refus des lectures partielles, moteur validé avant chaque instantané métier.
-Pas d'injection, hook, écriture, allocation distante, privilège debug, masquage,
-contournement de protection, télémétrie ou mise à jour automatique. Toute mémoire
-nécessaire à l'overlay est allouée dans son propre processus.
+Le DPS observé correspond à la somme des pertes de PV acceptées pendant les cinq dernières secondes, divisée par cinq. L'attribution individuelle n'est pas considérée comme fiable et n'est donc pas affichée comme une certitude.
 
-## Compilation et vérification
+Les statuts détaillés et la projection des dégâts au-dessus du monstre ne sont pas implémentés. Les dégâts sont présentés dans les cartes et dans une zone d'écran configurable.
 
-Voir `scripts/Build.ps1`. Le script restaure, lance uniquement les tests simulés,
-puis compile une application Windows x86 autonome. Il ne lance ni jeu ni overlay.
-Le SDK .NET 10 est fixé dans `global.json`. La copie locale utilisée ici est
-`.tools\sdk10\dotnet.exe`, à fournir au paramètre `-Dotnet` du script.
-La version **0.1.17** utilise le dossier immuable
-`artifacts\versions\0.1.17\win-x86`. Chaque build conserve son manifeste, ses
-sources et ses résultats de tests. Les versions précédentes restent disponibles.
-Voir [les commandes de versionnement et de rétro-développement](docs/versioning.fr.md).
-Une application autonome WPF embarque le runtime, ce qui explique la taille du
-binaire malgré l'absence de dépendances tierces dans l'application.
+Lorsqu'un identifiant de monstre n'est pas reconnu, ou qu'il nécessite un contexte de variante non validé, l'application affiche un identifiant générique. Aucun nom de variante n'est supposé.
 
-Consulter [l'architecture](docs/architecture.fr.md) et le
-[rapport de vérification](docs/verification.fr.md). L'ouverture du HUD et du menu
-est vérifiée pour [le correctif 0.1.4](docs/startup-fix-verification.fr.md).
-Le rendu en jeu et la compatibilité permanente restent à valider **après une
-demande explicite de lancement**. Rien n'est publié et aucun commit n'est poussé.
+Les totaux sont réinitialisés lors d'un changement de quête, de zone, d'étage, de composition visible du groupe ou lors d'une reconnexion. Un chargement invalide les valeurs et les lignes de base. La lecture continue uniquement dans la session explicitement connectée.
 
-Références visuelles consultées : widgets officiels
-[Monstre](https://docs.hunterpie.com/posts/monster-widget/) et
-[DPS](https://docs.hunterpie.com/posts/damage-meter-widget/) de HunterPie ;
-`ConfigWindow.xaml` et `CatppuccinMocha.xaml` de l'ancien projet pour le menu.
-Aucun code, logo, icône ou autre asset HunterPie n'est embarqué.
+La fermeture du jeu ferme le handle de lecture et efface l'affichage. Une signature de jeu devenue inconnue arrête la connexion. La reconnexion n'est pas automatique.
+
+## Sécurité et fonctionnement
+
+- Manifest d'exécution `asInvoker`.
+- Accès au processus limité aux droits de consultation et de lecture.
+- Tailles et adresses vérifiées ; les lectures partielles sont refusées.
+- Moteur validé avant chaque instantané métier.
+- Aucune injection, aucun hook, aucune écriture mémoire, allocation distante ou élévation de privilèges.
+- Aucune télémétrie ni mise à jour automatique.
+- La mémoire nécessaire à l'application est allouée dans son propre processus.
+
+## Compilation
+
+Le projet cible Windows x86 et utilise WPF avec .NET 10.
+
+Le script [scripts/Build.ps1](scripts/Build.ps1) restaure les dépendances, exécute les tests simulés puis compile l'application. Il ne lance ni le jeu ni l'application.
+
+Le SDK .NET 10 est défini dans `global.json`. Le script accepte un chemin de SDK personnalisé avec le paramètre `-Dotnet`.
+
+Les versions compilées sont conservées séparément afin de préserver les résultats de compilation et de tests associés à chaque version. Voir [le versionnement](docs/versioning.fr.md).
+
+## Documentation technique
+
+- [Architecture](docs/architecture.fr.md)
+- [Vérification](docs/verification.fr.md)
+- [Versionnement](docs/versioning.fr.md)
+- [Persistance et disposition de l'interface](docs/layout-and-settings.fr.md)
