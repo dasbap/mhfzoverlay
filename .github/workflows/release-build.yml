@@ -1,0 +1,92 @@
+name: Build and release
+on:
+  workflow_dispatch:
+    inputs:
+      increment:
+        description: Version increment (major.minor.patch)
+        required: true
+        default: '0.0.1'
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: versioned-release-master
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+      - name: Verify version configuration
+        shell: pwsh
+        run: |
+          git fetch origin master
+          $local = (Get-Content version.conf -Raw).Trim()
+          $remote = (git show origin/master:version.conf).Trim()
+          if ($LASTEXITCODE -ne 0 -or $local -ne $remote) { throw "version.conf mismatch: local=$local remote=$remote" }
+          $project = [xml](Get-Content src/RainOverlay.App/RainOverlay.App.csproj -Raw)
+          if ([string]$project.Project.PropertyGroup.Version -ne $local) { throw 'Project version differs from version.conf.' }
+          if ((git rev-parse HEAD).Trim() -ne (git rev-parse origin/master).Trim()) { throw 'master moved during checkout.' }
+      - name: Calculate and apply version
+        id: version
+        shell: pwsh
+        env:
+          VERSION_INCREMENT: ${{ inputs.increment }}
+        run: |
+          $current = (Get-Content version.conf -Raw).Trim()
+          $increment = $env:VERSION_INCREMENT.Trim()
+          if ($current -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { throw "Invalid current version: $current" }
+          if ($increment -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$' -or $increment -eq '0.0.0') { throw "Invalid increment: $increment" }
+          $a = $current.Split('.') | ForEach-Object { [long]$_ }
+          $b = $increment.Split('.') | ForEach-Object { [long]$_ }
+          if (@($b | Where-Object { $_ -gt 0 }).Count -ne 1) { throw 'Use one increment component only: 0.0.N, 0.N.0, or N.0.0.' }
+          if ($b[0] -gt 0) { $next = '{0}.0.0' -f ($a[0]+$b[0]) }
+          elseif ($b[1] -gt 0) { $next = '{0}.{1}.0' -f $a[0],($a[1]+$b[1]) }
+          else { $next = '{0}.{1}.{2}' -f $a[0],$a[1],($a[2]+$b[2]) }
+          $projectPath = 'src/RainOverlay.App/RainOverlay.App.csproj'
+          $manifestPath = 'src/RainOverlay.App/app.manifest'
+          $project = [IO.File]::ReadAllText($projectPath)
+          $manifest = [IO.File]::ReadAllText($manifestPath)
+          $updatedProject = ([regex]::new('<Version>[^<]+</Version>')).Replace($project, "<Version>$next</Version>", 1)
+          $updatedManifest = ([regex]::new('(<assemblyIdentity version=")[^"]+')).Replace($manifest, "`${1}$next.0", 1)
+          if ($updatedProject -eq $project -or $updatedManifest -eq $manifest) { throw 'Could not update all version fields.' }
+          [IO.File]::WriteAllText($projectPath, $updatedProject, [Text.UTF8Encoding]::new($false))
+          [IO.File]::WriteAllText($manifestPath, $updatedManifest, [Text.UTF8Encoding]::new($false))
+          [IO.File]::WriteAllText('version.conf', "$next`n", [Text.UTF8Encoding]::new($false))
+          "version=$next" >> $env:GITHUB_OUTPUT
+          "Version: $current -> $next (increment $increment)"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.403
+      - name: Install Inno Setup 6
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+      - name: Build and test installer
+        shell: pwsh
+        run: ./scripts/Build-Installer.ps1 -Dotnet (Get-Command dotnet).Source -AllowDirty -SkipRemoteVersionCheck -ReleaseBuild
+      - name: Verify remote branch did not move
+        shell: pwsh
+        run: |
+          git fetch origin master
+          if ((git rev-parse HEAD).Trim() -ne (git rev-parse origin/master).Trim()) { throw 'origin/master changed during build.' }
+      - name: Commit and synchronize version configuration
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add version.conf src/RainOverlay.App/RainOverlay.App.csproj src/RainOverlay.App/app.manifest
+          git commit -m "chore: bump version to ${{ steps.version.outputs.version }}"
+          git push origin HEAD:master
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          $installer = "artifacts/installers/RainOverlay-Setup-$version.exe"
+          if (!(Test-Path $installer)) { throw "Installer not found: $installer" }
+          gh release create "v$version" $installer --title "RainOverlay $version" --generate-notes

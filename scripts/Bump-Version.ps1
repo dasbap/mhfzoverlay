@@ -13,4 +13,6 @@ $newManifest = [regex]::Replace($manifest, '(<assemblyIdentity version=")[^"]+',
 if ($newProject -eq $project -or $newManifest -eq $manifest) { throw 'Version fields missing; no files changed' }
 [IO.File]::WriteAllText($projectPath, $newProject, (New-Object Text.UTF8Encoding($false)))
 [IO.File]::WriteAllText($manifestPath, $newManifest, (New-Object Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText((Join-Path $root 'version.conf'), "$version
+", (New-Object Text.UTF8Encoding($false)))
 Write-Output "Version: $oldVersion -> $version. Commit changes before building."

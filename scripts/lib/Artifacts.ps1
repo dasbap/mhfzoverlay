@@ -1,10 +1,19 @@
 function Get-OverlayVersion([string]$Root) {
+    $version = [IO.File]::ReadAllText((Join-Path $Root 'version.conf')).Trim()
     [xml]$project = Get-Content -LiteralPath (Join-Path $Root 'src\RainOverlay.App\RainOverlay.App.csproj') -Raw
-    $version = [string]$project.Project.PropertyGroup.Version
-    if ($version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') { throw 'Invalid project version' }
+    if ($version -notmatch '^\d+\.\d+\.\d+$' -or [string]$project.Project.PropertyGroup.Version -ne $version) { throw 'version.conf and project version are invalid or inconsistent.' }
     return $version
 }
 
+function Assert-VersionConfigSynced([string]$Root) {
+    & git -C $Root fetch origin master --quiet
+    if ($LASTEXITCODE) { throw 'Cannot fetch origin/master; refusing a local build.' }
+    $remotePath = (& git -C $Root ls-tree --name-only origin/master -- version.conf) -join ''
+    if ($remotePath -ne 'version.conf') { throw 'origin/master has no version.conf; refusing a local build.' }
+    $remote = (& git -C $Root show origin/master:version.conf) -join "`n"
+    $local = [IO.File]::ReadAllText((Join-Path $Root 'version.conf')).Trim()
+    if ($local -cne $remote.Trim()) { throw "Local version.conf ($local) differs from origin/master ($remote). Synchronize before building." }
+}
 function Get-NextOverlayVersion([string]$Version, [string]$Part) {
     if ($Version -notmatch '^(\d+)\.(\d+)\.(\d+)$') { throw 'Automatic bump requires a stable major.minor.patch version' }
     $major = [int]$Matches[1]; $minor = [int]$Matches[2]; $patch = [int]$Matches[3]

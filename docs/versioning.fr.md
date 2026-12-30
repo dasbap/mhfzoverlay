@@ -23,24 +23,20 @@ dossier complet dans l'archive. Un échec conserve les anciennes versions intact
 
 ## Préparer la version suivante
 
-1. Modifier les sources et utiliser `scripts/Bump-Version.ps1` pour incrémenter
-   le patch (par défaut), ou `-Part minor` / `-Part major`. Ce script synchronise
-   le projet et le manifeste Windows.
-2. Faire un commit local des changements.
-3. Exécuter `scripts/Build.ps1 -Dotnet .\.tools\sdk10\dotnet.exe`.
-   Le dossier de destination est déterminé par la version du projet.
-4. Une fois les vérifications réussies, créer un tag local `v<version>` sur le
-   commit utilisé. Les tags ne sont jamais poussés automatiquement.
+La version de référence est `version.conf`. Les incréments de version sont désormais
+réservés au workflow GitHub Actions `Build and release`, lancé manuellement depuis
+la branche `master`. L'incrément par défaut est `0.0.1` ; `0.1.0` produit une
+version mineure et `1.0.0` une version majeure. Un seul composant doit être non nul.
 
-Une build ordinaire exige un dépôt propre. `-AllowDirty` autorise explicitement
-une build de développement, marquée `.dirty`, avec sa propre archive des sources.
-La même version ne peut toujours pas être réutilisée : incrémenter avant une
-nouvelle build. Pour les versions de développement modifiées, le ZIP fait foi,
-et non le commit seul. Aucun lancement de jeu ou d'overlay dans ces scripts.
+Le workflow vérifie la synchronisation avec `origin/master`, exécute les tests,
+construit l'installateur, met à jour `version.conf`, le projet et le manifeste
+Windows, pousse ces changements puis publie une release GitHub. Les builds locales
+refusent une configuration qui ne correspond pas à `origin/master`.
 
-`scripts/List-Versions.ps1 -Verify` liste les versions et contrôle les empreintes
-des exécutables et des archives source disponibles.
-
+Après le workflow, synchroniser le clone local avec `scripts/Sync-Version.ps1`.
+Le script effectue un fast-forward et refuse de toucher un dépôt contenant des
+modifications non commités. Les builds locales ordinaires restent disponibles via
+`scripts/Build.ps1` ou `scripts/Build-Installer.ps1`, à la version déjà synchronisée.
 ## Historique conservé
 
 | Version | Fonction principale | Repère Git local des sources stabilisées |

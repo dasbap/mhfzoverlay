@@ -1,9 +1,10 @@
-param([string]$Dotnet = 'dotnet', [string]$Output = '', [switch]$AllowDirty)
+param([string]$Dotnet = 'dotnet', [string]$Output = '', [switch]$AllowDirty, [switch]$SkipRemoteVersionCheck, [switch]$ReleaseBuild)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location -LiteralPath $root
 . (Join-Path $PSScriptRoot 'lib\Artifacts.ps1')
 $version = Get-OverlayVersion $root
+if (!$SkipRemoteVersionCheck) { Assert-VersionConfigSynced $root }
 if (!$Output) { $Output = "artifacts\versions\$version\win-x86" }
 $candidate = if ([IO.Path]::IsPathRooted($Output)) { $Output } else { Join-Path $root $Output }
 $outputPath = Assert-ArtifactPath (Join-Path $root 'artifacts') $candidate
@@ -12,7 +13,7 @@ $commit = (& git rev-parse HEAD).Trim()
 if ($LASTEXITCODE) { throw 'Cannot identify source commit' }
 $changes = & git status --porcelain
 if ($LASTEXITCODE) { throw 'Cannot inspect source state' }
-$dirty = [bool]$changes
+$dirty = [bool]$changes -and !$ReleaseBuild
 if ($dirty -and !$AllowDirty) { throw 'Commit source changes first, or use -AllowDirty for an explicitly marked development build.' }
 $information = "$version+$commit"
 if ($dirty) { $information += '.dirty' }
