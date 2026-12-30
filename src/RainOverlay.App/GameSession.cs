@@ -20,6 +20,28 @@ internal sealed class GameSession : IDisposable
         int id = Volatile.Read(ref processId);
         return id == 0 ? null : GameViewport.Read(id);
     }
+    public static string? CheckStartupCompatibility()
+    {
+        var found = new[] { "client", "mhf" }.SelectMany(Process.GetProcessesByName).ToArray();
+        if (found.Length == 0) return null;
+        if (found.Length != 1)
+        {
+            foreach (var candidate in found) candidate.Dispose();
+            return "Plusieurs processus du jeu ont été détectés. Compatibilité non vérifiée ; connexion refusée.";
+        }
+        using var candidate = found[0];
+        try
+        {
+            using var reader = new ReadOnlyProcessMemory(candidate.Id);
+            return MemoryModuleResolver.FindRainHgeEngine(reader).HasValue
+                ? $"Jeu détecté (PID {candidate.Id}) : moteur compatible. La connexion reste manuelle."
+                : "Jeu détecté, mais moteur non reconnu. Cette version n'est pas compatible avec les signatures actuelles de l'overlay.";
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or OverflowException)
+        {
+            return "Jeu détecté, mais la vérification de compatibilité a échoué : " + ex.Message;
+        }
+    }
     public OverlaySnapshot Connect()
     {
         lock (gate)

@@ -97,6 +97,17 @@ public partial class MainWindow : Window
         }), () => Dispatcher.Invoke(Close));
         UpdateHudVisibility();
         OpenMenu();
+        _ = CheckStartupCompatibility();
+    }
+    private async Task CheckStartupCompatibility()
+    {
+        string? result = await Task.Run(GameSession.CheckStartupCompatibility);
+        if (shuttingDown || string.IsNullOrWhiteSpace(result)) return;
+        Render(OverlaySnapshot.Empty(result));
+        if (result.Contains("non reconnu", StringComparison.OrdinalIgnoreCase)
+            || result.Contains("échoué", StringComparison.OrdinalIgnoreCase)
+            || result.Contains("Plusieurs processus", StringComparison.OrdinalIgnoreCase))
+            MessageBox.Show(controls, result, "Compatibilité du jeu", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
     private async Task SampleLoop()
     {
