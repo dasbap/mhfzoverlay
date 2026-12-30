@@ -99,10 +99,19 @@ public partial class MainWindow : Window
         OpenMenu();
         _ = CheckStartupCompatibility();
     }
+    private void SetConnectionValidation(bool validated)
+    {
+        ConnectButton.Content = validated ? "Connecter au jeu" : "Connexion instable";
+        ConnectButton.ToolTip = validated
+            ? "Moteur reconnu : connexion autorisée après vérification."
+            : "Compatibilité non validée. La connexion reste protégée et peut être refusée.";
+    }
     private async Task CheckStartupCompatibility()
     {
         string? result = await Task.Run(GameSession.CheckStartupCompatibility);
-        if (shuttingDown || string.IsNullOrWhiteSpace(result)) return;
+        if (shuttingDown) return;
+        SetConnectionValidation(result?.Contains("moteur compatible", StringComparison.OrdinalIgnoreCase) == true);
+        if (string.IsNullOrWhiteSpace(result)) return;
         Render(OverlaySnapshot.Empty(result));
         if (result.Contains("non reconnu", StringComparison.OrdinalIgnoreCase)
             || result.Contains("échoué", StringComparison.OrdinalIgnoreCase)
@@ -143,6 +152,7 @@ public partial class MainWindow : Window
     private async void ConnectClicked(object sender, RoutedEventArgs e)
     {
         ConnectButton.IsEnabled = false;
+        ConnectButton.Content = "Vérification…";
         int current = ++generation;
         try
         {
@@ -152,7 +162,11 @@ public partial class MainWindow : Window
                 lock (session) return stop.IsCancellationRequested || generation != current
                     ? OverlaySnapshot.Empty("Connexion annulée.") : session.Connect();
             });
-            if (!stop.IsCancellationRequested && generation == current) Render(next);
+            if (!stop.IsCancellationRequested && generation == current)
+            {
+                Render(next);
+                SetConnectionValidation(session.Connected);
+            }
         }
         finally { ConnectButton.IsEnabled = true; }
     }

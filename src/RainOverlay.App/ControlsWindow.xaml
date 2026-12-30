@@ -29,7 +29,7 @@
       <TextBlock Text="Connexion" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
       <TextBlock x:Name="StatusText" Text="Lecture arrêtée. Aucune connexion automatique." TextWrapping="Wrap" Foreground="{DynamicResource AccentBrush}" Margin="0,10"/>
       <WrapPanel>
-       <Button x:Name="ConnectButton" Content="Connecter au jeu" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource AccentInkBrush}"/>
+       <Button x:Name="ConnectButton" Content="Connexion instable" ToolTip="Compatibilité non validée. La connexion reste protégée et peut être refusée." Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource AccentInkBrush}"/>
        <Button x:Name="StopButton" Content="Arrêter la lecture"/>
       </WrapPanel>
      </StackPanel></Border>

@@ -63,6 +63,38 @@ public static class MemoryModuleResolver
         return true;
     }
 
+    public static string Diagnose(ReadOnlyProcessMemory memory)
+    {
+        int allocations = 0, mz = 0, peCount = 0;
+        var findings = new List<string>();
+        foreach (long address in memory.AllocationBases())
+        {
+            allocations++;
+            var h = MemoryReadGuard.Read(memory.Read, address, 4096);
+            if (h == null || h[0] != 'M' || h[1] != 'Z') continue;
+            mz++;
+            int pe = BitConverter.ToInt32(h, 60);
+            if (pe < 64 || pe > 3840 || BitConverter.ToUInt32(h, pe) != 0x4550) continue;
+            peCount++;
+            var issues = new List<string>();
+            uint machine = BitConverter.ToUInt16(h, pe + 4);
+            uint magic = BitConverter.ToUInt16(h, pe + 24);
+            uint size = BitConverter.ToUInt32(h, pe + 80);
+            uint entry = BitConverter.ToUInt32(h, pe + 40);
+            if (machine != 0x14C) issues.Add($"architecture=0x{machine:X}");
+            if (magic != 0x10B) issues.Add($"format=0x{magic:X}");
+            if (size != HgeImageSize) issues.Add($"taille=0x{size:X}");
+            if (entry != 0x015B1DA7) issues.Add($"entry=0x{entry:X}");
+            foreach (var sig in HgeSignatures)
+            {
+                var bytes = MemoryReadGuard.Read(memory.Read, address + sig.Key, 64);
+                if (sig.Key != 0x1000 && (bytes == null || Convert.ToHexString(SHA256.HashData(bytes)) != sig.Value))
+                    issues.Add($"signature 0x{sig.Key:X} différente/illisible");
+            }
+            if (findings.Count < 6) findings.Add($"0x{address:X}: " + (issues.Count == 0 ? "empreinte proche" : string.Join(", ", issues)));
+        }
+        return $"Diagnostic : {allocations} allocations, {mz} MZ, {peCount} PE. " + (findings.Count == 0 ? "Aucune image PE candidate." : string.Join(" | ", findings));
+    }
     private static bool IsKnownRainEntryRedirect(Func<long, int, byte[]?> read, long engine, byte[] entry)
     {
         // Rain observed on 2026-10-31 redirects this entry into its loader.

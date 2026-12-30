@@ -33,9 +33,10 @@ internal sealed class GameSession : IDisposable
         try
         {
             using var reader = new ReadOnlyProcessMemory(candidate.Id);
-            return MemoryModuleResolver.FindRainHgeEngine(reader).HasValue
+            long? engine = MemoryModuleResolver.FindRainHgeEngine(reader);
+            return engine.HasValue
                 ? $"Jeu détecté (PID {candidate.Id}) : moteur compatible. La connexion reste manuelle."
-                : "Jeu détecté, mais moteur non reconnu. Cette version n'est pas compatible avec les signatures actuelles de l'overlay.";
+                : "Jeu détecté, moteur non reconnu. " + MemoryModuleResolver.Diagnose(reader);
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or OverflowException)
         {
@@ -59,7 +60,7 @@ internal sealed class GameSession : IDisposable
             {
                 memory = new ReadOnlyProcessMemory(process.Id);
                 long? engine = MemoryModuleResolver.FindRainHgeEngine(memory);
-                if (!engine.HasValue) return Disconnect("Moteur non reconnu. Aucune lecture de données.");
+                if (!engine.HasValue) return Disconnect("Moteur non reconnu. Aucune lecture de données. " + MemoryModuleResolver.Diagnose(memory));
                 var owner = memory;
                 var client = process;
                 var telemetry = new Telemetry(owner.Read, engine.Value);
