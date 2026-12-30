@@ -91,15 +91,18 @@ public static class MemoryModuleResolver
                 if (sig.Key != 0x1000 && (bytes == null || Convert.ToHexString(SHA256.HashData(bytes)) != sig.Value))
                     issues.Add($"signature 0x{sig.Key:X} différente/illisible");
             }
+            var entryCode = MemoryReadGuard.Read(memory.Read, address + 0x1000, 64);
+            if (entryCode == null || !IsKnownRainEntryRedirect(memory.Read, address, entryCode))
+                issues.Add("Rain gateway non reconnu");
             if (findings.Count < 6) findings.Add($"0x{address:X}: " + (issues.Count == 0 ? "empreinte proche" : string.Join(", ", issues)));
         }
         return $"Diagnostic : {allocations} allocations, {mz} MZ, {peCount} PE. " + (findings.Count == 0 ? "Aucune image PE candidate." : string.Join(" | ", findings));
     }
     private static bool IsKnownRainEntryRedirect(Func<long, int, byte[]?> read, long engine, byte[] entry)
     {
-        // Rain observed on 2026-10-31 redirects this entry into its loader.
-        // Require the exact jump/padding shape and a position-independent
-        // fingerprint of 128 bytes at its destination. The other six engine
+        // Rain redirects this entry into its loader; two exact gateway builds are recognized.
+        // Require the exact jump/padding shape and an exact
+        // exact fingerprint of 128 bytes at its destination. The other six engine
         // signatures and PE metadata must still match; arbitrary hooks fail.
         if (entry[0] != 0xE9) return false;
         for (int i = 5; i < entry.Length; i++)
@@ -107,8 +110,10 @@ public static class MemoryModuleResolver
 
         uint destination = unchecked((uint)(engine + 0x1005) + (uint)BitConverter.ToInt32(entry, 1));
         var gateway = MemoryReadGuard.Read(read, destination, 128);
-        return gateway != null && Convert.ToHexString(SHA256.HashData(gateway))
-            == "14C6945676125957175AACF281BB0338A0345490D1597A688A4E051B59AE1D0E";
+        if (gateway == null) return false;
+        string fingerprint = Convert.ToHexString(SHA256.HashData(gateway));
+        return fingerprint == "14C6945676125957175AACF281BB0338A0345490D1597A688A4E051B59AE1D0E"
+            || fingerprint == "7FAD05D548F74DBC806CF6D6EF2823731B5D18D86E242B9174010E7C48E5206D";
     }
 }
 
