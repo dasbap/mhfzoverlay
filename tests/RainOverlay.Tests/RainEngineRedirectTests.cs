@@ -29,6 +29,16 @@ public class RainEngineRedirectTests
         Assert.False(MemoryModuleResolver.IsKnownHgeEngine((a, n) => fields.TryGetValue(a, out var b) ? b : null, Engine));
     }
 
+    [Fact]
+    public void RecognizesTheGatewayObservedInTheUpdatedClient()
+    {
+        const long destination = 0x04584F70;
+        var fields = CreateEngine(destination);
+        fields[destination] = Convert.FromHexString("50E85AD5FFFF83C404C3CCCCCCCCCCCC500FB7470250E805BDFBFF83C4040FB7F058F30F104004C3CCCCCCCCCCCCCCCC585950E9389B0000CCCCCCCCCCCCCCCCFF74240450E8F697000083C408C3CCCC8BCEE899A4FFFF8BC6C3CCCCCCCCCCCC8BC8E9D9A4FFFFCCCCCCCCCCCCCCCCCC8BCEE929A5FFFFCCCCCCCCCCCCCCCCCC");
+        Assert.True(MemoryModuleResolver.IsKnownHgeEngine((a, n) => fields.TryGetValue(a, out var b) ? b : null, Engine));
+        fields[destination][0] ^= 1;
+        Assert.False(MemoryModuleResolver.IsKnownHgeEngine((a, n) => fields.TryGetValue(a, out var b) ? b : null, Engine));
+    }
     [Theory]
     [InlineData(0x10000)]
     [InlineData(0x100000)]

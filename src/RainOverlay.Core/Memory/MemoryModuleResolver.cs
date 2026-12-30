@@ -100,9 +100,9 @@ public static class MemoryModuleResolver
     }
     private static bool IsKnownRainEntryRedirect(Func<long, int, byte[]?> read, long engine, byte[] entry)
     {
-        // Rain redirects this entry into its loader; two exact gateway builds are recognized.
-        // Require the exact jump/padding shape and an exact
-        // exact fingerprint of 128 bytes at its destination. The other six engine
+        // Rain redirects this entry into its loader; three exact gateway builds are recognized.
+        // Require the exact jump/padding shape and a 128-byte fingerprint
+        // of the destination. The other six engine
         // signatures and PE metadata must still match; arbitrary hooks fail.
         if (entry[0] != 0xE9) return false;
         for (int i = 5; i < entry.Length; i++)
@@ -113,7 +113,8 @@ public static class MemoryModuleResolver
         if (gateway == null) return false;
         string fingerprint = Convert.ToHexString(SHA256.HashData(gateway));
         return fingerprint == "14C6945676125957175AACF281BB0338A0345490D1597A688A4E051B59AE1D0E"
-            || fingerprint == "7FAD05D548F74DBC806CF6D6EF2823731B5D18D86E242B9174010E7C48E5206D";
+            || fingerprint == "7FAD05D548F74DBC806CF6D6EF2823731B5D18D86E242B9174010E7C48E5206D"
+            || fingerprint == "567DAAA310B76577988300E34C1F77FD1E49EBF5A2A8F9B2C3F54A7210385DC6";
     }
 }
 
