@@ -60,9 +60,12 @@ La fermeture du jeu ferme le handle de lecture et efface l'affichage. Une signat
 - Tailles et adresses vérifiées ; les lectures partielles sont refusées.
 - Moteur validé avant chaque instantané métier.
 - Aucune injection, aucun hook, aucune écriture mémoire, allocation distante ou élévation de privilèges.
-- Aucune télémétrie ni mise à jour automatique.
+- Aucune télémétrie. Vérification facultative des mises à jour au lancement via les releases GitHub publiques ; téléchargement et installation après confirmation.
 - La mémoire nécessaire à l'application est allouée dans son propre processus.
 
+## Mises à jour
+
+Dans **Général → Mises à jour**, RainOverlay peut vérifier au lancement si une release plus récente est publiée sur GitHub. Une version détectée est proposée à l’installation ; rien n’est téléchargé ni installé sans confirmation. Le bouton **Vérifier maintenant** permet de lancer le contrôle manuellement. Les paramètres utilisateur sont conservés par l’installateur. Les versions doivent être publiées sous forme de releases GitHub avec un asset nommé `RainOverlay-Setup-<version>.exe`. Tant qu’aucune release n’existe, l’application indique qu’aucune version n’est publiée.
 ## Compilation
 
 Le projet cible Windows x86 et utilise WPF avec .NET 10.
@@ -79,3 +82,35 @@ Les versions compilées sont conservées séparément afin de préserver les ré
 - [Vérification](docs/verification.fr.md)
 - [Versionnement](docs/versioning.fr.md)
 - [Persistance et disposition de l'interface](docs/layout-and-settings.fr.md)
+
+## Installateur
+
+Le script [scripts/Build-Installer.ps1](scripts/Build-Installer.ps1) exécute les tests, publie l'application autonome x86 puis génère un installateur Windows avec Inno Setup 6 (à installer sur la machine de compilation).
+
+Sur une copie propre du dépôt :
+
+```powershell
+.\scripts\Build-Installer.ps1
+```
+
+Pour produire explicitement un installateur de développement à partir de modifications locales non commitées :
+
+```powershell
+.\scripts\Build-Installer.ps1 -AllowDirty
+```
+
+L'installation est limitée au profil utilisateur et ne requiert pas de droits administrateur. Les paramètres conservés dans %LOCALAPPDATA%\RainOverlay ne sont pas supprimés par la désinstallation.
+
+## Versions et workflow GitHub
+
+La version de référence est conservée dans `version.conf` (`major.minor.patch`). Le workflow manuel `.github/workflows/release-build.yml` calcule la nouvelle version en ajoutant l'incrément demandé ; `0.0.1` est la valeur par défaut. Exemples : `0.0.5`, `0.1.0`, `1.0.0`.
+
+Le workflow vérifie que `version.conf` et la version du projet correspondent à `origin/master`, exécute les tests et construit l'installateur stable. En cas de succès, il pousse la nouvelle version sur `master` puis publie une release GitHub avec l'installateur. Une exécution simultanée est bloquée et un déplacement de `master` pendant le build annule la publication.
+
+Les builds locaux refusent de continuer si `version.conf` ne correspond pas à `origin/master`. Après une release, synchroniser le clone local avec :
+
+```powershell
+.\scripts\Sync-Version.ps1
+```
+
+Ce script effectue un fast-forward et refuse de modifier un dépôt contenant des changements locaux non commités.

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using RainOverlay.App;
@@ -81,7 +81,14 @@ public class SettingsPersistenceTests : IDisposable
         Assert.Equal(new WidgetPosition(-680, 40), settings.MonsterPositions[0]);
         Assert.Equal(new WidgetPosition(-680, 445), settings.MonsterPositions[3]);
     }
-    public void Dispose()
+    [Fact]
+    public void StartupUpdateCheckPreferenceSurvivesReloading()
+    {
+        Store.Save(new Settings(CheckUpdatesOnStartup: false), "0.1.21");
+        Assert.False(Store.Load().CheckUpdatesOnStartup);
+        Store.Save(Store.Load() with { CheckUpdatesOnStartup = true }, "0.1.21");
+        Assert.True(Store.Load().CheckUpdatesOnStartup);
+    }    public void Dispose()
     {
         string root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "RainOverlay.Tests")) + Path.DirectorySeparatorChar;
         string target = Path.GetFullPath(folder);

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource stop = new();
     private Settings settings = Settings.Load();
     private bool ready;
+    private bool checkingUpdates;
     private int generation;
     private OverlaySnapshot snapshot = OverlaySnapshot.Empty("Lecture arrêtée. Aucune connexion automatique.");
     public MainWindow()
@@ -50,6 +51,13 @@ public partial class MainWindow : Window
         controls.CompactCheck.Click += OptionsChanged;
         controls.OpacitySlider.ValueChanged += OpacityChanged;
         controls.IntervalBox.SelectionChanged += IntervalChanged;
+        controls.CheckUpdatesOnStartup.Click += (_, _) =>
+        {
+            if (!ready) return;
+            settings = settings with { CheckUpdatesOnStartup = controls.CheckUpdatesOnStartup.IsChecked == true };
+            Save();
+        };
+        controls.CheckUpdatesButton.Click += async (_, _) => await CheckForUpdates(true);
         controls.FloatingCheck.Click += FloatingOptionsChanged;
         controls.FloatingXSlider.ValueChanged += FloatingOptionsChanged;
         controls.FloatingYSlider.ValueChanged += FloatingOptionsChanged;
@@ -69,6 +77,7 @@ public partial class MainWindow : Window
         controls.PartsCheck.IsChecked = settings.ShowMonsterParts;
         OpacitySlider.Value = settings.Opacity;
         IntervalBox.SelectedIndex = settings.Interval >= 100 ? 1 : 0;
+        controls.CheckUpdatesOnStartup.IsChecked = settings.CheckUpdatesOnStartup;
         controls.FloatingCheck.IsChecked = settings.ShowFloatingDamage;
         controls.FloatingXSlider.Value = settings.FloatingX;
         controls.FloatingYSlider.Value = settings.FloatingY;
@@ -98,6 +107,7 @@ public partial class MainWindow : Window
         UpdateHudVisibility();
         OpenMenu();
         _ = CheckStartupCompatibility();
+        if (settings.CheckUpdatesOnStartup) _ = CheckForUpdates(false);
     }
     private void SetConnectionValidation(bool validated)
     {
@@ -117,6 +127,39 @@ public partial class MainWindow : Window
             || result.Contains("échoué", StringComparison.OrdinalIgnoreCase)
             || result.Contains("Plusieurs processus", StringComparison.OrdinalIgnoreCase))
             MessageBox.Show(controls, result, "Compatibilité du jeu", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+    private async Task CheckForUpdates(bool manual)
+    {
+        if (checkingUpdates || shuttingDown) return;
+        checkingUpdates = true;
+        controls.CheckUpdatesButton.IsEnabled = false;
+        controls.UpdateStatusText.Text = "Recherche des mises à jour…";
+        try
+        {
+            var update = await UpdateService.CheckAsync(stop.Token);
+            if (shuttingDown) return;
+            controls.UpdateStatusText.Text = update.Message;
+            if (!update.Available) return;
+            var answer = MessageBox.Show(controls,
+                update.Message + "\n\nTélécharger et lancer l'installation maintenant ?",
+                "Mise à jour RainOverlay", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            if (answer != MessageBoxResult.Yes) return;
+            controls.UpdateStatusText.Text = "Téléchargement de l'installateur…";
+            await UpdateService.DownloadAndStartInstallerAsync(update, stop.Token);
+            Close();
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            controls.UpdateStatusText.Text = "Vérification impossible : " + ex.Message;
+            if (manual && !shuttingDown)
+                MessageBox.Show(controls, ex.Message, "Mise à jour RainOverlay", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            checkingUpdates = false;
+            if (!shuttingDown) controls.CheckUpdatesButton.IsEnabled = true;
+        }
     }
     private async Task SampleLoop()
     {
