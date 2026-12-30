@@ -37,6 +37,17 @@ public class EquipmentTests
         Assert.Equal("Extreme Ravi BM GX2", Assert.Single(pieces[1].Decorations).Name);
     }
     [Fact]
+    public void CityLoadoutRemainsReadableWhenQuestAndAreaAreZero()
+    {
+        memory[Engine + 0xDC6BF48] = BitConverter.GetBytes((ushort)0);
+        memory[Engine + 0xEBEE53C] = BitConverter.GetBytes((ushort)0);
+        var result = Assert.IsType<EquipmentReading>(ReadGear());
+        Assert.Equal("Anol Lance \"Wunsch\"", result.Pieces[0].Name);
+        Assert.Null(result.Statistics!.Health);
+        Assert.Null(result.Statistics.Stamina);
+    }
+
+    [Fact]
     public void GLevelIsWeaponOnlyAndUnsupportedValuesStayHidden()
     {
         memory[Actor + 0x3A0][0x64] = 50;

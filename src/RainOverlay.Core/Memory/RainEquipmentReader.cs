@@ -18,7 +18,7 @@ public static class RainEquipmentReader
         var area = Read(engine + 0xDC6BF48, 2);
         var quest = Read(engine + 0xEBEE53C, 2);
         var header = Read(actor, 0x12);
-        if (area == null || BitConverter.ToUInt16(area) == 0 || quest == null || header == null
+        if (area == null || quest == null || header == null
             || header[3] > 13) return null;
         var gear = Read(actor + 0x3A0, 0x70);
         if (gear == null) return null;

@@ -26,6 +26,7 @@ internal static class RainCharacterReader
         health = Stable(health, 0xE7FE178);
         stamina = Stable(stamina, 0xDC6BF4C);
         resistance = Stable(resistance, 0xDC6C360);
+        ResistanceProbe.Record(engine, resistance);
         skills = Stable(skills, 0xDC6C31C);
         automatic = Stable(automatic, 0xDC6C346);
         zenith = Stable(zenith, 0xDCD1DC8);
@@ -70,5 +71,33 @@ internal static class RainCharacterReader
             if (name != null) result.Add(new(i + 1, id, name, offsets[i].Item2));
         }
         return result.ToArray();
+    }
+}
+
+internal static class ResistanceProbe
+{
+    private static readonly object Gate = new();
+    private static string? lastSample;
+
+    internal static void Record(long engine, byte[]? bytes)
+    {
+        string raw = bytes == null ? "unreadable" : Convert.ToHexString(bytes);
+        lock (Gate)
+        {
+            if (raw == lastSample) return;
+            lastSample = raw;
+            try
+            {
+                string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MHFZ Overlay", "diagnostics");
+                Directory.CreateDirectory(directory);
+                string path = Path.Combine(directory, "resistance-probe.log");
+                string values = bytes == null ? "unavailable" : string.Join(", ", Enumerable.Range(0, 5).Select(i => BitConverter.ToSingle(bytes, i * 4).ToString("R", System.Globalization.CultureInfo.InvariantCulture)));
+                string line = $"{DateTimeOffset.Now:O} engine=0x{engine:X} address=engine+0xDC6C360 raw={raw} float32=[{values}] expected_sheet=[54,0,2,0,2] order=unverified{Environment.NewLine}";
+                File.AppendAllText(path, line);
+            }
+            catch
+            {
+            }
+        }
     }
 }
