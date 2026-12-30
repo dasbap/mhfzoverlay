@@ -52,11 +52,25 @@ public class TelemetrySafetyTests
         var f = new Fixture(); var t = f.Telemetry(); t.Poll(0); t.Poll(50);
         f.Quest = 0;
         var empty = t.Poll(100);
-        Assert.Empty(empty.Monsters); Assert.Null(empty.ObservedDps);
+        Assert.Empty(empty.Monsters); Assert.Equal(0, empty.ObservedDps);
         f.Quest = 1; f.Health = 800; t.Poll(150);
         Assert.Equal(0, Assert.Single(t.Poll(200).Monsters).ObservedLoss);
         f.Valid = false;
         Assert.Empty(t.Poll(250).Monsters);
+    }
+
+    [Fact]
+    public void QuestCompletionKeepsTheFinalDamageAndDpsSummaryUntilTheNextQuest()
+    {
+        var f = new Fixture(); var t = f.Telemetry(); t.Poll(0); t.Poll(50);
+        f.Health = 900; t.Poll(100); t.Poll(150);
+        f.Quest = 0;
+        var completed = t.Poll(200);
+        Assert.Empty(completed.Monsters);
+        Assert.Equal(100L, completed.ObservedLoss);
+        Assert.Equal(20, completed.ObservedDps);
+        f.Quest = 1; f.Health = 800; t.Poll(250);
+        Assert.Equal(0L, t.Poll(300).ObservedLoss);
     }
 
     [Fact]
@@ -140,6 +154,10 @@ public class TelemetrySafetyTests
         Assert.Equal(100, m.LastLoss); Assert.Equal(100, m.ObservedLoss);
         m = Assert.Single(t.Poll(1200).Monsters);
         Assert.Null(m.LastLoss); Assert.Equal(100, m.ObservedLoss);
+        f.Available = false;
+        var defeated = t.Poll(1300);
+        Assert.Empty(defeated.Monsters);
+        Assert.Equal(100L, defeated.ObservedLoss);
     }
 
     [Fact]

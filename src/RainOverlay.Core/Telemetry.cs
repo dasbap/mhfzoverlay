@@ -33,6 +33,7 @@ public sealed class Telemetry
     private bool rosterGap;
     private readonly StableHealthSample[] stable = Enumerable.Range(0, 4).Select(_ => new StableHealthSample()).ToArray();
     private (int Quest, int Area, int Road, int Floor)? context;
+    private OverlaySnapshot? lastCombatSnapshot;
 
     public Telemetry(Func<long, int, byte[]?> read, long engine)
         : this(read, engine, MemoryModuleResolver.IsKnownHgeEngine) { }
@@ -60,7 +61,7 @@ public sealed class Telemetry
     }
     private OverlaySnapshot Clear(string status)
     {
-        context = null; Array.Clear(knownRoster); rosterGap = false; tracker.Reset(); ResetBaselines();
+        context = null; lastCombatSnapshot = null; Array.Clear(knownRoster); rosterGap = false; tracker.Reset(); ResetBaselines();
         return OverlaySnapshot.Empty(status);
     }
     private void ResetBaselines()
@@ -78,10 +79,20 @@ public sealed class Telemetry
     public OverlaySnapshot Poll(long milliseconds)
     {
         // Signature/header reads only until validation succeeds. Revalidated every poll.
-        if (!validate(read, engine)) return Clear("Moteur inconnu ou signatures modifiées : lecture arrêtée.");
+        if (!validate(read, engine)) return Clear("Moteur inconnu ou signatures modifiÃ©es : lecture arrÃªtÃ©e.");
         var before = Context();
-        if (before == null || before.Value.Quest == 0) return Clear("Chargement ou hors quête — données indisponibles.");
-        if (context != before) Clear("Changement de zone");
+        if (before == null) return OverlaySnapshot.Empty("Chargement - données indisponibles.");
+        if (before.Value.Quest == 0)
+        {
+            ResetBaselines();
+            context = null;
+            if (lastCombatSnapshot != null)
+                return lastCombatSnapshot with { Status = "Fin de qu\u00eate - r\u00e9sum\u00e9 conserv\u00e9", Monsters = Array.Empty<MonsterReading>() };
+            return OverlaySnapshot.Empty("Chargement ou hors qu\u00eate - donn\u00e9es indisponibles.");
+        }
+        if (context is { } previousContext && previousContext.Quest == before.Value.Quest && previousContext.Road == before.Value.Road && previousContext.Floor == before.Value.Floor && previousContext.Area != before.Value.Area)
+            ResetBaselines();
+        else if (context != before) Clear("Nouvelle quête ou instance");
         context = before;
         long root = before.Value.Road > 0 ? 0xE37DF18 : 0xE37DD38;
         var members = Enumerable.Range(0, 4).Select(i => RainPartyReader.Read(read, engine, i)).ToArray();
@@ -92,7 +103,7 @@ public sealed class Telemetry
             && identities.Where((identity, i) => identity != null && identity != knownRoster[i]).Any();
         if (changed)
         {
-            Clear("Groupe modifié"); context = before;
+            Clear("Groupe modifiÃ©"); context = before;
         }
         bool missing = identities.Where((identity, i) => identity == null && knownRoster[i] != null).Any();
         if (missing != rosterGap) ResetBaselines();
@@ -101,10 +112,20 @@ public sealed class Telemetry
             if (identities[i] != null) knownRoster[i] = identities[i];
         int? local = RainLocalActorReader.Read(read, engine);
         bool requireContribution = RainAttributionPolicy.NeedsFreshCounters(members, local, rosterGap);
+        var logicalMembers = new RainPartyReader.Member?[4];
+        for (int native = 0; native < 4; native++)
+            if (members[native] is { } member)
+                logicalMembers[local is >= 0 and < 4 ? RainPartyReader.LogicalActor(native, local.Value) : native] = member;
         var monsters = new List<MonsterReading>();
         for (int slot = 0; slot < 4; slot++)
         {
             int id = RainLoadedMonsterReader.ReadId(read, engine, root, slot);
+            MonsterTargetProbe.Record(slot, id);
+            if (id != 0 && !MonsterTargetPolicy.IsDisplayable(id))
+            {
+                InvalidateMonster(slot);
+                continue;
+            }
             var sample = id == 0 ? null : RainHealthDamageReader.Read(read, engine, root, slot);
             if (sample == null || RainLoadedMonsterReader.ReadId(read, engine, root, slot) != id)
             {
@@ -130,14 +151,21 @@ public sealed class Telemetry
             long total = (same ? prev.Total : 0) + (loss ?? 0);
             if (loss.HasValue) lastLoss[slot] = (loss.Value, milliseconds);
             int? visibleLoss = lastLoss.TryGetValue(slot, out var last) && milliseconds - last.At < 1000 ? last.Amount : null;
-            // Keep native slots, no guessed local-player identity. Missing actor => unassigned.
+            // Remap only through the validated local native actor. Missing actor => unassigned.
             int? source = deferred.Consumed ? deferred.NativeActor : sample.Actor;
-            int? actor = source is int a && a is >= 0 and < 4 && members[a] != null ? a : null;
-            tracker.Observe(sample.Entity, id, sample.Health, actor, sample.Counters, milliseconds,
+            int? actor = source is int a && a is >= 0 and < 4 && members[a] != null
+                ? local is >= 0 and < 4 ? RainPartyReader.LogicalActor(a, local.Value) : a : null;
+            ushort[] counters = local is >= 0 and < 4
+                ? RainPartyReader.LogicalCounters(sample.Counters, local.Value) : sample.Counters;
+            long unassignedBefore = tracker.UnassignedDamage;
+            tracker.Observe(sample.Entity, id, sample.Health, actor, counters, milliseconds,
                 requireContributionEvidence: requireContribution,
                 confirmedDeferredSource: deferred.NativeActor.HasValue && actor.HasValue,
                 confirmedTeamEffect: deferred.IsPeriodicDamage || blast.Confirmed,
                 confirmedTeamEffectAt: blast.Confirmed ? blast.DamageMilliseconds : deferred.DamageMilliseconds);
+            DamageAttributionProbe.Record(milliseconds, slot, id, sample.Entity, sample.Health,
+                sample.Actor, actor, local, sample.Counters, requireContribution, rosterGap,
+                deferredSample, deferred, blast, tracker.UnassignedDamage - unassignedBefore);
             previous[slot] = (sample.Entity, id, health.HasConfirmedValue ? health.Value : sample.Health, total);
             if (health.HasConfirmedValue)
                 monsters.Add(new MonsterReading(slot, id, sample.Entity, health.Value, null, total, visibleLoss)
@@ -147,17 +175,15 @@ public sealed class Telemetry
                         : Array.Empty<MonsterPartReading>()
                 });
         }
-        if (Context() != before) return Clear("Transition détectée — données invalidées.");
+        if (Context() != before) return Clear("Transition dÃ©tectÃ©e â€” donnÃ©es invalidÃ©es.");
         // No validated max HP/status/projection reader: never derive max from first observed HP.
         var channels = ObservedDamageChannels.From(tracker, milliseconds);
-        var party = members.Select((m, i) => m == null ? null : new PartyReading(i, m.Name, m.Human,
-            m.Resistances, null, null)).OfType<PartyReading>().ToArray();
-        return new("Lecture seule · historique partiel · attribution prudente", monsters.ToArray(), party,
-            monsters.Count > 0 ? channels.Total : null,
-            monsters.Count > 0 ? channels.Dps : null,
-            monsters.Count > 0 ? channels.Unassigned : null,
-            monsters.Count > 0 ? channels.TeamEffect : null,
-            monsters.Count > 0 ? channels.TeamEffectDps : null,
-            monsters.Count > 0 ? channels.UnassignedDps : null);
+        var playerRates = tracker.RecentDps(milliseconds);
+        var party = logicalMembers.Select((m, i) => m == null ? null : new PartyReading(i, m.Name, m.Human,
+            m.Resistances, tracker.Damage[i] > 0 ? tracker.Damage[i] : null, playerRates[i])).OfType<PartyReading>().ToArray();
+        var snapshot = new OverlaySnapshot("Lecture seule \u00b7 historique partiel \u00b7 attribution prudente", monsters.ToArray(), party,
+            channels.Total, channels.Dps, channels.Unassigned, channels.TeamEffect, channels.TeamEffectDps, channels.UnassignedDps);
+        lastCombatSnapshot = snapshot;
+        return snapshot;
     }
 }
