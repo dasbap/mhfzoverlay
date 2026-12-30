@@ -11,15 +11,16 @@ public class RainChannelHistoryTests
         var snapshot = new OverlaySnapshot("simulated",
             new[] { new MonsterReading(0, 21, 1, 1000, null, 110, null) },
             new[] { new PartyReading(2, "player", true, null, 100, 20) },
-            110, 22, 104, 6, 1.2, 20.8);
+            110, 22, 0, 6, 1.2, 0.8);
         var history = new DpsHistory(); history.Observe(snapshot, 1000);
         var point = Assert.Single(history.Points);
         Assert.Equal(22, point.Total);
-        Assert.Equal(1.2, point.TeamEffect); Assert.Equal(20.8, point.Unassigned);
-        Assert.All(point.Players, value => Assert.Null(value));
-        Assert.Equal(point.Total, point.TeamEffect + point.Unassigned);
+        Assert.Equal(1.2, point.TeamEffect); Assert.Equal(0.8, point.Unassigned);
+        Assert.Equal(20, point.Players[2]);
+        Assert.Null(point.Players[0]);
+        Assert.Equal(point.Total, point.TeamEffect + point.Unassigned + point.Players.Sum(x => x ?? 0));
         history.Observe(OverlaySnapshot.Empty("closed"), 1250);
-        Assert.Empty(history.Points);
+        Assert.Single(history.Points);
     }
 
     [Theory]
@@ -34,7 +35,7 @@ public class RainChannelHistoryTests
     }
 
     [Fact]
-    public void CandidateAttributionIsPublishedAsUnknownWithoutLosingObservedDamage()
+    public void ValidatedCandidateAttributionRemainsInItsPlayerChannel()
     {
         var tracker = new MHFZ_Overlay.Services.Memory.ObservedHealthDamageTracker();
         var counters = new ushort[4];
@@ -45,8 +46,9 @@ public class RainChannelHistoryTests
         Assert.Equal(100, tracker.Damage[2]); // Internal candidate, not an authoritative event.
         var channels = ObservedDamageChannels.From(tracker, 70);
         Assert.Equal(100, channels.Total);
-        Assert.Equal(100, channels.Unassigned);
+        Assert.Equal(0, channels.Unassigned);
         Assert.Equal(0, channels.TeamEffect);
-        Assert.Equal(channels.Dps, channels.UnassignedDps);
+        Assert.Equal(20, channels.Dps);
+        Assert.Equal(0, channels.UnassignedDps);
     }
 }

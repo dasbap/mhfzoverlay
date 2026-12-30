@@ -22,7 +22,7 @@ public class CombatHudPolicyTests
         Assert.Empty(CombatHudPolicy.PartyRows(snapshot, true, true, true));
     }
     [Fact]
-    public void CandidatePlayerDamageIsHiddenEvenWhenItIsPositive()
+    public void AttributedPlayerDamageIsKeptInPartyRows()
     {
         var snapshot = Sample(100, 0, 80, 0);
         Assert.Empty(CombatHudPolicy.PartyRows(snapshot, true, true, true));
@@ -49,7 +49,7 @@ public class CombatHudPolicyTests
     public void DetailedModeIsAnExplicitOptionForTheFullRoster()
     {
         var member = Assert.Single(CombatHudPolicy.PartyRows(Sample(100, 20, 80, 16), true, true, false));
-        Assert.Null(member.AttributedLoss); Assert.Null(member.EstimatedDps);
+        Assert.Equal(80, member.AttributedLoss); Assert.Equal(16, member.EstimatedDps);
         Assert.Empty(CombatHudPolicy.PartyRows(Sample(), true, true, true));
     }
 }

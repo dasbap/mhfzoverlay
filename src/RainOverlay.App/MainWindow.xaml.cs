@@ -256,6 +256,8 @@ public partial class MainWindow : Window
         DamageChart.Update(history.Points);
         GraphLegend.Inlines.Clear();
         GraphLegend.Inlines.Add(new System.Windows.Documents.Run("Total observé (blanc)") { Foreground = UiTheme.Brush("TextBrush") });
+        foreach (var player in next.Party.Where(p => p.EstimatedDps is > 0))
+            GraphLegend.Inlines.Add(new System.Windows.Documents.Run($" · {PartyName(player)}") { Foreground = DpsChart.Colors[player.Slot] });
         if (next.TeamEffect is > 0)
             GraphLegend.Inlines.Add(new System.Windows.Documents.Run(" · DoT/équipe") { Foreground = UiTheme.Brush("AccentBrush") });
         if (next.Unassigned is > 0)
@@ -268,6 +270,8 @@ public partial class MainWindow : Window
             var panel = new StackPanel();
             panel.Children.Add(Label(PartyName(p), 15));
             panel.Children.Add(Label(p.Human ? "Joueur" : "Compagnon", 11));
+            if (p.AttributedLoss is long damage)
+                panel.Children.Add(Label($"{damage:N0} dégâts · {p.EstimatedDps ?? 0:N1} DPS", 12));
             PartyPanel.Children.Add(Card(panel, DpsChart.Colors[p.Slot]));
         }
         for (int slot = 0; slot < 4; slot++) hpWindows[slot].Present(healthCards[slot], editingLayout, settings.Opacity, settings.CompactCombat);

@@ -8,9 +8,7 @@ public sealed record ObservedDamageChannels(long Total, double Dps, long TeamEff
     public static ObservedDamageChannels From(ObservedHealthDamageTracker tracker, long milliseconds)
     {
         var rates = tracker.RecentDps(milliseconds);
-        // A candidate collision owner is not an authoritative per-player damage event.
-        // Keep every observed loss, but never publish those inferred player allocations.
         return new(tracker.OverallDamage, rates.Sum(), tracker.TeamEffectDamage, rates[5],
-            tracker.UnassignedDamage + tracker.Damage.Sum(), rates.Take(5).Sum());
+            tracker.UnassignedDamage, rates[4]);
     }
 }

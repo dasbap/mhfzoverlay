@@ -9,12 +9,12 @@ public class DpsHistoryTests
         new[] { new PartyReading(1, "Hunter", true, null, player.HasValue ? loss : null, player) }, loss, dps);
 
     [Fact]
-    public void MissingDataClearsTheCurveInsteadOfFabricatingZeros()
+    public void MissingDataPreservesTheLastValidCurveWithoutFabricatingZeros()
     {
         var history = new DpsHistory();
         history.Observe(Sample(100, 20), 0);
         history.Observe(OverlaySnapshot.Empty("town"), 250);
-        Assert.Empty(history.Points);
+        Assert.Single(history.Points);
     }
 
     [Fact]
@@ -27,11 +27,11 @@ public class DpsHistoryTests
     }
 
     [Fact]
-    public void DoesNotPlotEstimatedPlayersAlongsideTheObservedTotal()
+    public void PlotsAttributedPlayersAlongsideTheObservedTotal()
     {
         var history = new DpsHistory(); history.Observe(Sample(100, 20, 12), 0);
         var point = Assert.Single(history.Points);
-        Assert.Equal(20, point.Total); Assert.All(point.Players, value => Assert.Null(value));
+        Assert.Equal(20, point.Total); Assert.Equal(12, point.Players[1]);
     }
 
     [Fact]

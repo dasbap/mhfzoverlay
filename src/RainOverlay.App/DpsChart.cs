@@ -29,6 +29,11 @@ public sealed class DpsChart : FrameworkElement
         Text(dc, "−60 s", plot.Left, plot.Bottom + 5);
         Text(dc, "maintenant", Math.Max(plot.Left, plot.Right - 65), plot.Bottom + 5);
         long end = points[^1].Milliseconds;
+        for (int player = 0; player < 4; player++)
+        {
+            int index = player;
+            DrawSeries(dc, plot, scale, end, p => p.Players[index], Colors[index]);
+        }
         DrawSeries(dc, plot, scale, end, p => p.Total, UiTheme.Brush("TextBrush"));
         DrawSeries(dc, plot, scale, end, p => p.TeamEffect, UiTheme.Brush("AccentBrush"));
         DrawSeries(dc, plot, scale, end, p => p.Unassigned, UiTheme.Brush("MutedTextBrush"));
