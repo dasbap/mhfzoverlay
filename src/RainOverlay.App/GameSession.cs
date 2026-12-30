@@ -26,7 +26,7 @@ internal sealed class GameSession : IDisposable
         if (found.Length == 0) return null;
         if (found.Length != 1)
         {
-            foreach (var candidate in found) candidate.Dispose();
+            foreach (var detectedProcess in found) detectedProcess.Dispose();
             return "Plusieurs processus du jeu ont été détectés. Compatibilité non vérifiée ; connexion refusée.";
         }
         using var candidate = found[0];
