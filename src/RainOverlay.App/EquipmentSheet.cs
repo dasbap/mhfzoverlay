@@ -20,10 +20,24 @@ internal static class EquipmentSheet
         AddStatistics(character, reading.Statistics);
         AddSkills(character, "Talents actifs", reading.ActiveSkills, "AccentBrush");
         AddSkills(character, "Talents automatiques", reading.AutomaticSkills, "Player3Brush");
-        AddSkills(character, "Talents Zénith", reading.ZenithSkills, "Player2Brush");
+        AddSkills(character, "Talents Z", reading.ZenithSkills, "Player2Brush");
         return layout;
     }
 
+    public static FrameworkElement Create(PartyEquipmentReading[] members)
+    {
+        var root = new StackPanel();
+        foreach (var member in members.OrderByDescending(member => member.IsLocal).ThenBy(member => member.NativeActor))
+        {
+            string role = member.IsLocal ? "Joueur local" : "Membre du groupe";
+            root.Children.Add(Text($"{member.Name}  ·  {role}", 16, "AccentBrush", true, 12));
+            if (member.Equipment.Pieces.Length == 0)
+                root.Children.Add(Text("Équipement non disponible pour ce membre.", 12, "SecondaryTextBrush", false, 6));
+            else
+                root.Children.Add(Create(member.Equipment));
+        }
+        return root;
+    }
     private static Border Piece(EquipmentPiece piece, int? type)
     {
         var body = new StackPanel();
@@ -96,19 +110,27 @@ internal static class EquipmentSheet
 
     private static void AddSkills(Panel target, string title, EquipmentSkill[]? skills, string color)
     {
-        if (skills is not { Length: > 0 }) return;
+        if (skills == null && title == "Talents automatiques") return;
         var body = new StackPanel();
         body.Children.Add(Text(title.ToUpperInvariant(), 11, color, true));
-        foreach (var skill in skills)
+        if (skills == null)
+            body.Children.Add(Text("Donnees de talents non decodees pour cet equipement.", 12, "SecondaryTextBrush", false, 8));
+        else if (skills.Length == 0)
+            body.Children.Add(Text(title == "Talents Z" ? "Aucun talent Z detecte." : "Aucun talent actif calcule.", 12, "SecondaryTextBrush", false, 8));
+        else
         {
-            var line = Text($"◇ {skill.Name}", 13, "TextBrush", false, 9);
-            if (skill.Source != null) line.ToolTip = skill.Source;
-            body.Children.Add(line);
+            foreach (var skill in skills)
+            {
+                var line = Text($"- {skill.Name}", 13, "TextBrush", true, 9);
+                var tooltip = new List<string>();
+                if (!string.IsNullOrWhiteSpace(skill.Description)) tooltip.Add(skill.Description);
+                if (!string.IsNullOrWhiteSpace(skill.Source)) tooltip.Add($"Source : {skill.Source}");
+                if (tooltip.Count > 0) line.ToolTip = string.Join(Environment.NewLine + Environment.NewLine, tooltip);
+                body.Children.Add(line);
+            }
         }
         target.Children.Add(Card(body));
-    }
-
-    private static TextBlock Text(string value, int size, string color, bool bold = false, int top = 0)
+    }    private static TextBlock Text(string value, int size, string color, bool bold = false, int top = 0)
         => new() { Text = value, FontSize = size, Foreground = UiTheme.Brush(color),
             FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, top, 0, 0), VerticalAlignment = VerticalAlignment.Center };
