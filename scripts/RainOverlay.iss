@@ -1,4 +1,4 @@
-﻿#define MyAppName "RainOverlay"
+#define MyAppName "RainOverlay"
 #define MyAppVersion GetEnv("RAINOVERLAY_VERSION")
 #define SourceDir GetEnv("RAINOVERLAY_SOURCE")
 #define OutputDir GetEnv("RAINOVERLAY_OUTPUT")
@@ -18,6 +18,7 @@ PrivilegesRequired=lowest
 MinVersion=10.0.17763
 ArchitecturesAllowed=x86 x64
 WizardStyle=modern
+SetupIconFile=..\src\RainOverlay.App\Assets\RainOverlay.ico
 UninstallDisplayIcon={app}\RainOverlay.exe
 OutputDir={#OutputDir}
 OutputBaseFilename=RainOverlay-Setup-{#MyAppVersion}{#MyAppSuffix}

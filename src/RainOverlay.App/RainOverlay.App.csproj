@@ -4,6 +4,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\RainOverlay.ico</ApplicationIcon>
     <AssemblyName>RainOverlay</AssemblyName>
     <Version>0.3.1</Version>
     <RuntimeIdentifier>win-x86</RuntimeIdentifier>
@@ -12,6 +13,7 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Assets/RainOverlay.svg" />
     <Resource Include="Assets/Equipment/*.png" />
     <Resource Include="Assets/Ferias/*.png" />
     <ProjectReference Include="../RainOverlay.Core/RainOverlay.Core.csproj" />

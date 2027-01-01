@@ -89,4 +89,14 @@ jobs:
           $version = '${{ steps.version.outputs.version }}'
           $installer = "artifacts/installers/RainOverlay-Setup-$version.exe"
           if (!(Test-Path $installer)) { throw "Installer not found: $installer" }
-          gh release create "v$version" $installer --title "RainOverlay $version" --generate-notes
+          $checksum = "$installer.sha256"
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText($checksum, "$hash  $(Split-Path $installer -Leaf)`n", [Text.UTF8Encoding]::new($false))
+          gh release create "v$version" $installer $checksum --title "RainOverlay $version" --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub release publication failed.' }
+          $notes = gh release view "v$version" --json body --jq .body
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read generated release notes.' }
+          $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          [IO.File]::WriteAllText($notesFile, "$notes`n`nSHA-256: ``$hash``  `n", [Text.UTF8Encoding]::new($false))
+          gh release edit "v$version" --notes-file $notesFile
+          if ($LASTEXITCODE -ne 0) { throw 'Could not attach checksum to release notes.' }
