@@ -43,4 +43,35 @@ public sealed class EquipmentSkillCatalogTests
         Assert.True(EquipmentSkillCatalog.Matches(left, same));
         Assert.False(EquipmentSkillCatalog.Matches(left, changed));
     }
+    [Fact]
+    public void LobbyUsesNativeEquipmentWhenTownAppearanceDiffers()
+    {
+        var townSkin = new EquipmentReading(new[]
+        {
+            new EquipmentPiece("Tête", 100, "Town skin", null, Array.Empty<EquipmentDecoration>(), Array.Empty<EquipmentSigil>())
+        }) { WeaponType = 3 };
+        var actualGear = new EquipmentReading(new[]
+        {
+            new EquipmentPiece("Tête", 200, "Actual armor", null, Array.Empty<EquipmentDecoration>(), Array.Empty<EquipmentSigil>())
+        }) { WeaponType = 11, ActiveSkills = new[] { new EquipmentSkill(0, 1, "Actual skill") } };
+        var native = new[] { new PartyEquipmentReading(2, "Black Tiger", false, actualGear) };
+
+        var result = LobbyEquipmentResolver.Resolve("Black Tiger", townSkin, native);
+
+        Assert.Equal(11, result.WeaponType);
+        Assert.Equal(200, Assert.Single(result.Pieces).Id);
+        Assert.Contains(result.ActiveSkills!, skill => skill.Name == "Actual skill");
+    }
+
+    [Fact]
+    public void LobbyKeepsDecodedEquipmentWhenNoNativePlayerMatchExists()
+    {
+        var lobbyGear = new EquipmentReading(new[]
+        {
+            new EquipmentPiece("Tête", 100, "Lobby armor", null, Array.Empty<EquipmentDecoration>(), Array.Empty<EquipmentSigil>())
+        });
+        var result = LobbyEquipmentResolver.Resolve("Black Tiger", lobbyGear,
+            new[] { new PartyEquipmentReading(1, "Other player", false, lobbyGear) });
+        Assert.Equal(100, Assert.Single(result.Pieces).Id);
+    }
 }

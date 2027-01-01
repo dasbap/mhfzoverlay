@@ -105,14 +105,7 @@ internal sealed class GameSession : IDisposable
                                 var decoded = m.Entry == null ? null : RainEquipmentReader.ReadLobbyEntry(m.Entry);
                                 if (decoded != null)
                                 {
-                                    var computed = EquipmentSkillCatalog.Enrich(decoded);
-                                    var native = partyEquipment.FirstOrDefault(p => string.Equals(p.Name, m.Name, StringComparison.OrdinalIgnoreCase) && EquipmentSkillCatalog.Matches(decoded, p.Equipment) && p.Equipment.ActiveSkills is { Length: > 0 });
-                                    decoded = native == null ? computed : native.Equipment with
-                                    {
-                                        ActiveSkills = native.Equipment.ActiveSkills is { Length: > 0 } ? native.Equipment.ActiveSkills : computed.ActiveSkills,
-                                        AutomaticSkills = native.Equipment.AutomaticSkills is { Length: > 0 } ? native.Equipment.AutomaticSkills : computed.AutomaticSkills,
-                                        ZenithSkills = computed.ZenithSkills
-                                    };
+                                    decoded = LobbyEquipmentResolver.Resolve(m.Name, decoded, partyEquipment);
                                 }
                                 return new LobbyMemberReading(m.Index, m.Name, decoded);
                             }).ToArray() ?? Array.Empty<LobbyMemberReading>();
