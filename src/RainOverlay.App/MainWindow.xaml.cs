@@ -209,7 +209,7 @@ public partial class MainWindow : Window
             if (!stop.IsCancellationRequested && generation == current)
             {
                 Render(next);
-                SetConnectionValidation(session.Connected);
+                SetConnectionValidation(session.Connected && !next.Status.StartsWith("VERSION NON VERIFIEE", StringComparison.Ordinal));
             }
         }
         finally { ConnectButton.IsEnabled = true; }

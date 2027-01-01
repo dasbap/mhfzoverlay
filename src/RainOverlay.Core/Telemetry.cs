@@ -43,7 +43,7 @@ public sealed class Telemetry
     public Telemetry(Func<long, int, byte[]?> read, long engine)
         : this(read, engine, MemoryModuleResolver.IsKnownHgeEngine) { }
 
-    internal Telemetry(Func<long, int, byte[]?> read, long engine,
+    public Telemetry(Func<long, int, byte[]?> read, long engine,
         Func<Func<long, int, byte[]?>, long, bool> validate)
     {
         this.read = (a, n) => MemoryReadGuard.Read(read, a, n);

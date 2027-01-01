@@ -35,10 +35,12 @@ internal sealed class GameSession : IDisposable
         try
         {
             using var reader = new ReadOnlyProcessMemory(candidate.Id);
-            long? engine = MemoryModuleResolver.FindRainHgeEngine(reader);
+            var engine = MemoryModuleResolver.FindEngineCandidate(reader);
             return engine.HasValue
-                ? $"Jeu détecté (PID {candidate.Id}) : moteur compatible. La connexion reste manuelle."
-                : "Jeu détecté, moteur non reconnu. " + MemoryModuleResolver.Diagnose(reader);
+                ? engine.Value.Verified
+                    ? $"Jeu detecte (PID {candidate.Id}) : moteur compatible."
+                    : $"VERSION NON VERIFIEE (PID {candidate.Id}) : tentative de lecture experimentale; donnees potentiellement incorrectes."
+                : "Jeu detecte, moteur non reconnu. " + MemoryModuleResolver.Diagnose(reader);
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or OverflowException)
         {
@@ -61,12 +63,14 @@ internal sealed class GameSession : IDisposable
             try
             {
                 memory = new ReadOnlyProcessMemory(process.Id);
-                long? engine = MemoryModuleResolver.FindRainHgeEngine(memory);
-                if (!engine.HasValue) return Disconnect("Moteur non reconnu. Aucune lecture de données. " + MemoryModuleResolver.Diagnose(memory));
+                var engineCandidate = MemoryModuleResolver.FindEngineCandidate(memory);
+                if (!engineCandidate.HasValue) return Disconnect("Jeu détecté, image du moteur introuvable. " + MemoryModuleResolver.Diagnose(memory));
+                long engine = engineCandidate.Value.Address;
+                bool engineVerified = engineCandidate.Value.Verified;
                 var owner = memory;
                 var client = process;
-                var telemetry = new Telemetry(owner.Read, engine.Value);
-                var equipment = new PartyEquipmentMonitor(() => RainEquipmentReader.ReadParty(owner.Read, engine.Value));
+                var telemetry = new Telemetry(owner.Read, engine, engineVerified ? MemoryModuleResolver.IsKnownHgeEngine : MemoryModuleResolver.IsPlausibleUpdatedHgeEngine);
+                var equipment = new PartyEquipmentMonitor(() => RainEquipmentReader.ReadParty(owner.Read, engine));
                 long? lobbyTable = null;
                 long lastLobbyScan = long.MinValue;
                 long lastLobbyRead = long.MinValue;
@@ -80,19 +84,20 @@ internal sealed class GameSession : IDisposable
                         if (client.HasExited) return Disconnect("Jeu fermé. Lecture arrêtée.");
                         var now = Environment.TickCount64;
                         var snapshot = telemetry.Poll(now);
+                        if (!engineVerified) snapshot = snapshot with { Status = "VERSION NON VERIFIEE - lecture experimentale; donnees potentiellement incorrectes. " + snapshot.Status };
                         if (snapshot.Status.StartsWith("Moteur inconnu", StringComparison.Ordinal))
                             return Disconnect(snapshot.Status);
                         var partyEquipment = equipment.Poll(now, Volatile.Read(ref equipmentRequested) != 0);
-                        var questBytes = owner.Read(engine.Value + 0xEBEE53C, 2);
+                        var questBytes = owner.Read(engine + 0xEBEE53C, 2);
                         if (questBytes != null && BitConverter.ToUInt16(questBytes) == 0)
                         {
                             RainLobbyReading? lobby = null;
-                            if (Volatile.Read(ref lobbyRequested) != 0 && (lastLobbyRead == long.MinValue || now - lastLobbyRead >= 1500)) { lastLobbyRead = now; if (lobbyTable.HasValue) cachedLobby = RainLobbyReader.ReadAt(owner.Read, engine.Value, lobbyTable.Value); }
+                            if (Volatile.Read(ref lobbyRequested) != 0 && (lastLobbyRead == long.MinValue || now - lastLobbyRead >= 1500)) { lastLobbyRead = now; if (lobbyTable.HasValue) cachedLobby = RainLobbyReader.ReadAt(owner.Read, engine, lobbyTable.Value); }
                             lobby = cachedLobby;
                             if (Volatile.Read(ref lobbyRequested) != 0 && lobby == null && (lastLobbyScan == long.MinValue || now - lastLobbyScan >= 60000))
                             {
                                 lastLobbyScan = now;
-                                lobby = RainLobbyReader.Read(owner, owner.Read, engine.Value);
+                                lobby = RainLobbyReader.Read(owner, owner.Read, engine);
                                 lobbyTable = lobby?.TableAddress;
                             }
                             var lobbyMembers = lobby?.Members.Select(m =>
@@ -124,7 +129,7 @@ internal sealed class GameSession : IDisposable
                     lock (gate)
                         if (ReferenceEquals(memory, owner)) Disconnect("Lecture interrompue : " + ex.Message);
                 });
-                return OverlaySnapshot.Empty("Signatures vérifiées · démarrage de la lecture seule…");
+                return OverlaySnapshot.Empty(engineVerified ? "Moteur verifie - lecture seule." : "VERSION NON VERIFIEE - tentative avec les anciens offsets; donnees potentiellement incorrectes.");
             }
             catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or OverflowException)
             {

@@ -36,6 +36,38 @@ public static class MemoryModuleResolver
         return match;
     }
 
+    public static (long Address, bool Verified)? FindEngineCandidate(ReadOnlyProcessMemory memory)
+    {
+        long? verified = null;
+        long? experimental = null;
+        foreach (long candidate in memory.AllocationBases())
+        {
+            if (IsKnownHgeEngine(memory.Read, candidate))
+            {
+                if (verified.HasValue) throw new InvalidOperationException("Multiple compatible engine images found.");
+                verified = candidate;
+                continue;
+            }
+            if (!IsPlausibleUpdatedHgeEngine(memory.Read, candidate)) continue;
+            if (experimental.HasValue) throw new InvalidOperationException("Several unknown large game images found; refusing ambiguous memory reads.");
+            experimental = candidate;
+        }
+        return verified.HasValue ? (verified.Value, true) : experimental.HasValue ? (experimental.Value, false) : null;
+    }
+
+    public static bool IsPlausibleUpdatedHgeEngine(Func<long, int, byte[]?> read, long candidate)
+    {
+        var header = MemoryReadGuard.Read(read, candidate, 4096);
+        if (header == null || header[0] != 'M' || header[1] != 'Z') return false;
+        int pe = BitConverter.ToInt32(header, 60);
+        if (pe < 64 || pe > 3840 || BitConverter.ToUInt32(header, pe) != 0x4550
+            || BitConverter.ToUInt16(header, pe + 4) != 0x14C
+            || BitConverter.ToUInt16(header, pe + 24) != 0x10B) return false;
+        uint imageSize = BitConverter.ToUInt32(header, pe + 24 + 56);
+        uint entryPoint = BitConverter.ToUInt32(header, pe + 24 + 16);
+        return imageSize >= 0x0E000000 && imageSize <= 0x20000000
+            && entryPoint >= 0x1000 && entryPoint < imageSize;
+    }
     public static bool IsKnownHgeEngine(Func<long, int, byte[]?> read, long candidate)
     {
         var rawRead = read;

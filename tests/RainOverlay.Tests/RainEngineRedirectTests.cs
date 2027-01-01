@@ -104,6 +104,18 @@ public class RainEngineRedirectTests
         }, Engine));
     }
 
+    [Fact]
+    public void ExperimentalDetectionAcceptsUnknownLargeX86PeOnly()
+    {
+        var fields = CreateEngine(Gateway);
+        BitConverter.GetBytes(0x0F300000u).CopyTo(fields[Engine], 128 + 24 + 56);
+        BitConverter.GetBytes(0x015B2000u).CopyTo(fields[Engine], 128 + 24 + 16);
+        fields[Engine + 0x10000][0] ^= 1;
+        Assert.True(MemoryModuleResolver.IsPlausibleUpdatedHgeEngine((a, n) => fields.TryGetValue(a, out var b) ? b : null, Engine));
+        Assert.False(MemoryModuleResolver.IsKnownHgeEngine((a, n) => fields.TryGetValue(a, out var b) ? b : null, Engine));
+        BitConverter.GetBytes((ushort)0x8664).CopyTo(fields[Engine], 132);
+        Assert.False(MemoryModuleResolver.IsPlausibleUpdatedHgeEngine((a, n) => fields.TryGetValue(a, out var b) ? b : null, Engine));
+    }
     private static Dictionary<long, byte[]> CreateEngine(long destination)
     {
         var header = new byte[4096];
