@@ -107,4 +107,13 @@ public class RainPartyEquipmentTests
         var entry = new byte[0x19C];
         Assert.Null(RainEquipmentReader.ReadLobbyEntry(entry));
     }
+
+    [Fact]
+    public void PublicPartyReaderAttemptsValidatedLegacyOffsetsOnUnknownEngineBuilds()
+    {
+        var members = RainEquipmentReader.ReadParty(Read, Engine);
+        Assert.Equal(2, members.Length);
+        Assert.Contains(members, member => member.Name == "Remote");
+        Assert.Contains(members, member => member.Name == "Local");
+    }
 }

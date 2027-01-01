@@ -8,7 +8,7 @@ public static class RainEquipmentReader
         => MemoryModuleResolver.IsKnownHgeEngine(read, engine) ? ReadKnownEngine(read, engine) : null;
 
     public static PartyEquipmentReading[] ReadParty(Func<long, int, byte[]?> read, long engine)
-        => MemoryModuleResolver.IsKnownHgeEngine(read, engine) ? ReadPartyKnownEngine(read, engine) : Array.Empty<PartyEquipmentReading>();
+        => ReadPartyKnownEngine(read, engine);
 
 
     public static EquipmentReading? ReadLobbyEntry(byte[] entry)
