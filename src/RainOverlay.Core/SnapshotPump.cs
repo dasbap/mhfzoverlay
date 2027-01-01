@@ -3,7 +3,7 @@ namespace RainOverlay.Core;
 /// <summary>One sampler independent of UI rendering. Supplied reads can be simulated.</summary>
 public sealed class SnapshotPump : IDisposable
 {
-    public const int IntervalMilliseconds = 10;
+    public const int IntervalMilliseconds = 50;
     private readonly CancellationTokenSource cancellation = new();
     private OverlaySnapshot latest = OverlaySnapshot.Empty("Échantillonnage en cours…");
     private long sampledAt;
