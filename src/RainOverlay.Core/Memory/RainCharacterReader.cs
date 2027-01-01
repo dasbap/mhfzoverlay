@@ -52,6 +52,23 @@ internal static class RainCharacterReader
         };
     }
 
+    internal static EquipmentReading EnrichNativeSkills(EquipmentReading gear, Func<long, int, byte[]?> rawRead, long actor)
+    {
+        byte[]? Read(long offset, int length) => MemoryReadGuard.Read(rawRead, actor + offset, length);
+        var active = Read(0xBCC, 38);
+        var automatic = Read(0xBF6, 14);
+        byte[]? Stable(byte[]? before, long offset) => before != null && Read(offset, before.Length) is byte[] after && before.SequenceEqual(after) ? before : null;
+        active = Stable(active, 0xBCC);
+        automatic = Stable(automatic, 0xBF6);
+        return gear with
+        {
+            ActiveSkills = Skills(active, "SkillArmor"),
+            AutomaticSkills = Skills(automatic, "SkillArmor", new (int Offset, string? Source)[]
+            {
+                (12, "Arme"), (4, "Tete"), (6, "Torse"), (8, "Bras"), (10, "Taille"), (0, "Jambes")
+            })
+        };
+    }
     private static int? Word(byte[]? data) => data == null || BitConverter.ToUInt16(data) == ushort.MaxValue
         ? null : BitConverter.ToUInt16(data);
     private static int? PositiveWord(byte[]? data, int offset) => data != null
@@ -68,7 +85,7 @@ internal static class RainCharacterReader
             var name = GearCatalog.Find(table, id);
             // Rain's label for native skill 499 was observed in the supplied game sheet.
             if (table == "SkillArmor" && id == 499 && name != null) name = "Crit Conversion";
-            if (name != null) result.Add(new(i + 1, id, name, offsets[i].Item2));
+            if (name != null) result.Add(new(i + 1, id, name, offsets[i].Item2, SkillDescriptionCatalog.Find(name, table == "SkillZenith")));
         }
         return result.ToArray();
     }

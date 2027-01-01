@@ -57,3 +57,11 @@ pour le Plesioth, avec les noms d'origine confirmés par l'utilisateur.
 dans ce catalogue (139 identifiants). Seul le Plesioth a fait l'objet des
 relevés en direct documentés. Le mode de diagnostic continue de conserver
 les données brutes séparément, sans prétendre valider toutes les espèces.
+
+## Equipement du groupe Rain
+
+Le mode explicite `--party-equipment-once` lit une seule fois les equipements des quatre acteurs natifs, sans ecrire dans la memoire du jeu et sans creer de journal :
+
+```powershell
+.\.tools\sdk10\dotnet.exe tools\RainCombatCheck\bin\Release\net10.0\RainCombatCheck.dll --party-equipment-once
+```

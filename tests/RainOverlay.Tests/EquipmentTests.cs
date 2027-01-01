@@ -31,7 +31,7 @@ public class EquipmentTests
         var pieces = Assert.IsType<EquipmentReading>(ReadGear()).Pieces;
         Assert.Equal("Anol Lance \"Wunsch\"", pieces[0].Name);
         Assert.Null(pieces[0].Level);
-        Assert.Equal("Hyujikiki ZF Helm", pieces[1].Name);
+        Assert.Equal("Heaume Hyujikiki F", pieces[1].Name);
         Assert.Null(pieces[1].Level);
         Assert.Empty(pieces[1].Sigils);
         Assert.Equal("Extreme Ravi BM GX2", Assert.Single(pieces[1].Decorations).Name);
@@ -122,7 +122,10 @@ public class EquipmentTests
         Assert.Empty(ReadGear()!.Pieces[0].Sigils);
         Assert.Null(GearCatalog.Find("ArmorHead", 65535));
         Assert.Null(GearCatalog.Find("Missing", 1));
-        Put(memory[Actor + 0x3A0], 0x62, 65535); Assert.Null(ReadGear());
+        Put(memory[Actor + 0x3A0], 0x62, 65535);
+        var withoutWeapon = Assert.IsType<EquipmentReading>(ReadGear());
+        Assert.DoesNotContain(withoutWeapon.Pieces, piece => piece.Slot == "Arme");
+        Assert.Contains(withoutWeapon.Pieces, piece => piece.Slot == "T\u00EAte");
     }
     [Fact]
     public void MenuMonitorStopsAcquisitionAndClearsPreviousLoadoutOnFailure()

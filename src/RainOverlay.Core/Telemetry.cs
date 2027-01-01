@@ -10,11 +10,16 @@ public sealed record MonsterReading(int Slot, int Id, long Entity, int Health,
 }
 public sealed record PartyReading(int Slot, string Name, bool Human, float[]? Resistances,
     long? AttributedLoss, double? EstimatedDps);
+public enum GameContext { Unknown, Town, Quest }
+public sealed record LobbyMemberReading(int Index, string Name, EquipmentReading? Equipment);
 public sealed record OverlaySnapshot(string Status, MonsterReading[] Monsters, PartyReading[] Party,
     long? ObservedLoss = null, double? ObservedDps = null, long? Unassigned = null,
     long? TeamEffect = null, double? TeamEffectDps = null, double? UnassignedDps = null)
 {
+    public GameContext Context { get; init; }
+    public LobbyMemberReading[] LobbyMembers { get; init; } = Array.Empty<LobbyMemberReading>();
     public EquipmentReading? Equipment { get; init; }
+    public PartyEquipmentReading[] PartyEquipment { get; init; } = Array.Empty<PartyEquipmentReading>();
     public static OverlaySnapshot Empty(string status) => new(status, Array.Empty<MonsterReading>(), Array.Empty<PartyReading>());
 }
 
@@ -184,6 +189,6 @@ public sealed class Telemetry
         var snapshot = new OverlaySnapshot("Lecture seule \u00b7 historique partiel \u00b7 attribution prudente", monsters.ToArray(), party,
             channels.Total, channels.Dps, channels.Unassigned, channels.TeamEffect, channels.TeamEffectDps, channels.UnassignedDps);
         lastCombatSnapshot = snapshot;
-        return snapshot;
+        return snapshot with { Context = GameContext.Quest };
     }
 }

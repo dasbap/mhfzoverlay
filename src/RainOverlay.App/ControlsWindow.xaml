@@ -76,12 +76,13 @@
       <Slider x:Name="OpacitySlider" Minimum="0.8" Maximum="1" Margin="0,14,0,0"/>
      </StackPanel></Border>
 </StackPanel></ScrollViewer></TabItem>
-   <TabItem Header="Groupe">
+   <TabItem x:Name="LobbyTab" Header="Lobby" Visibility="Collapsed"><ScrollViewer><StackPanel><Border Style="{StaticResource Section}"><StackPanel><TextBlock Text="Membres du lobby" FontSize="17"/><TextBlock x:Name="LobbyStatusText" Text="En attente des données du lobby." Margin="0,8"/><DataGrid x:Name="LobbyGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" Height="560" MinHeight="180" EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" Background="{DynamicResource PanelBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource BorderBrush}" RowBackground="{DynamicResource PanelBrush}" AlternatingRowBackground="{DynamicResource ControlBrush}" HeadersVisibility="Column" RowHeaderWidth="0"><DataGrid.Resources><Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="{DynamicResource ControlBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Padding" Value="10,9"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/><Setter Property="BorderThickness" Value="0,0,0,1"/></Style><Style TargetType="DataGridCell"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Padding" Value="10,8"/><Setter Property="BorderThickness" Value="0"/></Style></DataGrid.Resources><DataGrid.Columns><DataGridTextColumn Header="#" Binding="{Binding Index}" Width="55"/><DataGridTextColumn Header="Joueur" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Équipement" Binding="{Binding EquipmentStatus}" Width="150"/></DataGrid.Columns></DataGrid><TextBlock Text="Arme et cinq pièces d’armure disponibles pour les membres détectés." TextWrapping="Wrap" Margin="0,12"/></StackPanel></Border></StackPanel></ScrollViewer></TabItem>
+   <TabItem x:Name="GroupTab" Header="Groupe" Visibility="Collapsed">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
      <Border Style="{StaticResource Section}"><StackPanel>
       <TextBlock Text="Défenses élémentaires du groupe" FontSize="17" FontWeight="SemiBold"/>
       <TextBlock Text="Résistances lues : feu, eau, foudre, glace et dragon. Tous les membres détectés dans la quête sont affichés. Les résistances non disponibles restent vides. Ce tableau reste dans le menu." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,10,0,16"/>
-      <DataGrid x:Name="GroupDefenseGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+      <DataGrid x:Name="GroupDefenseGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" CanUserAddRows="False" CanUserDeleteRows="False"
         HeadersVisibility="Column" RowHeaderWidth="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource ControlBrush}"
         Background="{DynamicResource PanelBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}"
         RowBackground="{DynamicResource PanelBrush}" AlternatingRowBackground="{DynamicResource ControlBrush}" Visibility="Collapsed" MinWidth="500" HorizontalScrollBarVisibility="Auto">
@@ -110,14 +111,15 @@
         <DataGridTextColumn Header="Dragon" Binding="{Binding Dragon, StringFormat={}{0:0.##}}" Width="65"/>
        </DataGrid.Columns>
       </DataGrid>
+     <TextBlock Text="Équipement des membres décodés" FontSize="17" FontWeight="SemiBold" Margin="0,18,0,10"/><StackPanel x:Name="GroupEquipmentCards"/>
      </StackPanel></Border>
 </StackPanel></ScrollViewer></TabItem>
    <TabItem x:Name="EquipmentTab" Header="Équipement">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
      <Border Style="{StaticResource Section}"><StackPanel>
-      <TextBlock Text="Fiche du chasseur" FontSize="17" FontWeight="SemiBold"/>
-      <TextBlock Text="Équipement, décorations, sigils et caractéristiques du joueur local. Actualisation lorsque cette page est ouverte et la lecture connectée." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,10,0,0"/>
-      <TextBlock Text="Talents lus directement. Niveaux d’armure et points par pièce non validés : masqués. Icônes neutres tant que le niveau et sa couleur ne sont pas validés." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,8,0,0"/>
+      <TextBlock Text="Membre sélectionné" FontSize="17" FontWeight="SemiBold"/><ComboBox x:Name="EquipmentPlayerSelector" Margin="0,10,0,0" MinHeight="34" ToolTip="Choisir un membre du lobby"/>
+      <TextBlock Text="Arme, cinq pieces d'armure et decorations des membres du lobby. Donnees lues directement dans le client." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,10,0,0"/>
+      <TextBlock Text="Talents, resistances et statistiques individuelles des autres membres encore en cours de decodage. Niveaux d'armure et points par piece non valides." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,8,0,0"/>
       <TextBlock x:Name="EquipmentEmpty" Text="Équipement indisponible. La connexion au jeu se contrôle dans Général." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,14,0,0"/>
      </StackPanel></Border>
      <StackPanel x:Name="EquipmentCards"/>

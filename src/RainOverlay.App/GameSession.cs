@@ -12,7 +12,9 @@ internal sealed class GameSession : IDisposable
     private SnapshotPump? pump;
     private int processId;
     private int equipmentRequested;
+    private int lobbyRequested;
     public bool EquipmentRequested { set => Volatile.Write(ref equipmentRequested, value ? 1 : 0); }
+    public bool LobbyRequested { set => Volatile.Write(ref lobbyRequested, value ? 1 : 0); }
     private OverlaySnapshot stopped = OverlaySnapshot.Empty("Lecture arrêtée.");
     public bool Connected => Volatile.Read(ref pump) != null;
     public GameViewport? ForegroundViewport()
@@ -64,7 +66,11 @@ internal sealed class GameSession : IDisposable
                 var owner = memory;
                 var client = process;
                 var telemetry = new Telemetry(owner.Read, engine.Value);
-                var equipment = new EquipmentMonitor(() => RainEquipmentReader.Read(owner.Read, engine.Value));
+                var equipment = new PartyEquipmentMonitor(() => RainEquipmentReader.ReadParty(owner.Read, engine.Value));
+                long? lobbyTable = null;
+                long lastLobbyScan = long.MinValue;
+                long lastLobbyRead = long.MinValue;
+                RainLobbyReading? cachedLobby = null;
                 Volatile.Write(ref processId, client.Id);
                 pump = new SnapshotPump(() =>
                 {
@@ -72,10 +78,46 @@ internal sealed class GameSession : IDisposable
                     {
                         if (!ReferenceEquals(memory, owner)) return OverlaySnapshot.Empty("Session fermée.");
                         if (client.HasExited) return Disconnect("Jeu fermé. Lecture arrêtée.");
-                        var snapshot = telemetry.Poll(Environment.TickCount64);
+                        var now = Environment.TickCount64;
+                        var snapshot = telemetry.Poll(now);
                         if (snapshot.Status.StartsWith("Moteur inconnu", StringComparison.Ordinal))
                             return Disconnect(snapshot.Status);
-                        return snapshot with { Equipment = equipment.Poll(Environment.TickCount64, Volatile.Read(ref equipmentRequested) != 0) };
+                        var partyEquipment = equipment.Poll(now, Volatile.Read(ref equipmentRequested) != 0);
+                        var questBytes = owner.Read(engine.Value + 0xEBEE53C, 2);
+                        if (questBytes != null && BitConverter.ToUInt16(questBytes) == 0)
+                        {
+                            RainLobbyReading? lobby = null;
+                            if (Volatile.Read(ref lobbyRequested) != 0 && (lastLobbyRead == long.MinValue || now - lastLobbyRead >= 1500)) { lastLobbyRead = now; if (lobbyTable.HasValue) cachedLobby = RainLobbyReader.ReadAt(owner.Read, engine.Value, lobbyTable.Value); }
+                            lobby = cachedLobby;
+                            if (Volatile.Read(ref lobbyRequested) != 0 && lobby == null && (lastLobbyScan == long.MinValue || now - lastLobbyScan >= 60000))
+                            {
+                                lastLobbyScan = now;
+                                lobby = RainLobbyReader.Read(owner, owner.Read, engine.Value);
+                                lobbyTable = lobby?.TableAddress;
+                            }
+                            var lobbyMembers = lobby?.Members.Select(m =>
+                            {
+                                var decoded = m.Entry == null ? null : RainEquipmentReader.ReadLobbyEntry(m.Entry);
+                                if (decoded != null)
+                                {
+                                    var computed = EquipmentSkillCatalog.Enrich(decoded);
+                                    var native = partyEquipment.FirstOrDefault(p => string.Equals(p.Name, m.Name, StringComparison.OrdinalIgnoreCase) && EquipmentSkillCatalog.Matches(decoded, p.Equipment) && p.Equipment.ActiveSkills is { Length: > 0 });
+                                    decoded = native == null ? computed : native.Equipment with
+                                    {
+                                        ActiveSkills = native.Equipment.ActiveSkills is { Length: > 0 } ? native.Equipment.ActiveSkills : computed.ActiveSkills,
+                                        AutomaticSkills = native.Equipment.AutomaticSkills is { Length: > 0 } ? native.Equipment.AutomaticSkills : computed.AutomaticSkills,
+                                        ZenithSkills = computed.ZenithSkills
+                                    };
+                                }
+                                return new LobbyMemberReading(m.Index, m.Name, decoded);
+                            }).ToArray() ?? Array.Empty<LobbyMemberReading>();
+                            snapshot = snapshot with { Context = GameContext.Town, LobbyMembers = lobbyMembers, Party = Array.Empty<PartyReading>(), Monsters = Array.Empty<MonsterReading>() };
+                        }
+                        return snapshot with
+                        {
+                            Equipment = partyEquipment.FirstOrDefault(member => member.IsLocal)?.Equipment,
+                            PartyEquipment = partyEquipment
+                        };
                     }
                 }, ex =>
                 {

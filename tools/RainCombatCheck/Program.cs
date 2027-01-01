@@ -5,9 +5,9 @@ using RainOverlay.Core;
 
 
 // Explicit, bounded diagnostic. Never started by the overlay.
-if (args.Length != 1 || (args[0] != "--capture-30s" && args[0] != "--parts-30s" && args[0] != "--equipment-once" && args[0] != "--critical-once"))
+if (args.Length != 1 || (args[0] != "--capture-30s" && args[0] != "--parts-30s" && args[0] != "--equipment-once" && args[0] != "--critical-once" && args[0] != "--party-equipment-once" && args[0] != "--lobby-once"))
 {
-    Console.WriteLine("Explicit live capture: --capture-30s, --parts-30s, --equipment-once or --critical-once (read only)");
+    Console.WriteLine("Explicit live capture: --capture-30s, --parts-30s, --equipment-once, --party-equipment-once, --lobby-once or --critical-once (read only)");
     return;
 }
 var clients = new[] { "client", "mhf" }.SelectMany(Process.GetProcessesByName).ToArray();
@@ -44,7 +44,65 @@ try
         Console.WriteLine(JsonSerializer.Serialize(new { Status = equipment == null ? "Equipment unavailable" : "Recognized equipment", Equipment = equipment }, new JsonSerializerOptions { WriteIndented = true }));
         return;
     }
-    var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RainOverlay", "diagnostics");
+    if (args[0] == "--lobby-once")
+    {
+        var lobby = RainLobbyReader.Read(memory, memory.Read, engine);
+        if (lobby == null)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new { Status = "Lobby table not validated" }));
+            return;
+        }
+        int? gearOffset = RainLobbyReader.FindCommonFieldOffset(memory.Read, engine, lobby.TableAddress, 0x3A0, 0x70);
+        int? headerOffset = RainLobbyReader.FindCommonFieldOffset(memory.Read, engine, lobby.TableAddress, 0, 0x12);
+        int? activeSkillsOffset = RainLobbyReader.FindCommonFieldOffset(memory.Read, engine, lobby.TableAddress, 0xBCC, 38);
+        int? automaticSkillsOffset = RainLobbyReader.FindCommonFieldOffset(memory.Read, engine, lobby.TableAddress, 0xBF6, 14);
+        int? resistancesOffset = RainLobbyReader.FindCommonFieldOffset(memory.Read, engine, lobby.TableAddress, 0xC10, 20);
+        int? defenseOffset = RainLobbyReader.FindCommonFieldOffset(memory.Read, engine, lobby.TableAddress, 0x7A8, 2);
+        var members = lobby.Members.Select(member => new
+        {
+            member.Index,
+            member.Name,
+            Equipment = member.Entry == null ? null : RainEquipmentReader.ReadLobbyEntry(member.Entry) is EquipmentReading gear ? EquipmentSkillCatalog.Enrich(gear) : null,
+            EntryHex = member.Index < 4 || member.Name.Equals("sleepy", StringComparison.OrdinalIgnoreCase) || member.Name == "200IQ" || member.Name.Equals("Papi", StringComparison.OrdinalIgnoreCase)
+                ? Convert.ToHexString(memory.Read(lobby.TableAddress + member.Index * (long)RainLobbyReader.EntryStride, RainLobbyReader.EntryStride) ?? Array.Empty<byte>())
+                : null
+        }).ToArray();
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            Status = "Lobby table validated",
+            lobby.TableAddress,
+            Count = lobby.Members.Length,
+            GearOffset = gearOffset,
+            HeaderOffset = headerOffset,
+            ActiveSkillsOffset = activeSkillsOffset,
+            AutomaticSkillsOffset = automaticSkillsOffset,
+            ResistancesOffset = resistancesOffset,
+            DefenseOffset = defenseOffset,
+            Members = members,
+            LocalEquipment = RainEquipmentReader.Read(memory.Read, engine),
+            PartyEquipment = RainEquipmentReader.ReadParty(memory.Read, engine),
+            NativeActors = Enumerable.Range(0, 4).Select(actor => new
+            {
+                Actor = actor,
+                Header = Convert.ToHexString(memory.Read(engine + 0xDC6B750 + actor * 0x1050L, 0x12) ?? Array.Empty<byte>()),
+                Gear = Convert.ToHexString(memory.Read(engine + 0xDC6B750 + actor * 0x1050L + 0x3A0, 0x70) ?? Array.Empty<byte>())
+            })
+        }, new JsonSerializerOptions { WriteIndented = true }));
+        return;
+    }
+    if (args[0] == "--party-equipment-once")
+    {
+        var members = RainEquipmentReader.ReadParty(memory.Read, engine);
+        var result = members.Select(member => new
+        {
+            member.NativeActor,
+            member.Name,
+            member.IsLocal,
+            Pieces = member.Equipment.Pieces.Select(piece => new { piece.Slot, piece.Id, piece.Name, piece.Level })
+        }).ToArray();
+        Console.WriteLine(JsonSerializer.Serialize(new { Status = result.Length == 0 ? "No native player equipment" : "Recognized party equipment", Members = result }, new JsonSerializerOptions { WriteIndented = true }));
+        return;
+    }    var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RainOverlay", "diagnostics");
     Directory.CreateDirectory(folder);
     bool partsMode = args[0] == "--parts-30s";
     var path = Path.Combine(folder, $"{(partsMode ? "parts" : "combat")}-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.jsonl");

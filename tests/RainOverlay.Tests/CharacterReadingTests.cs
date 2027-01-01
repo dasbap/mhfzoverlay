@@ -111,6 +111,17 @@ public class CharacterReadingTests
         Assert.Equal(new[] { "Strong Attack+6", "Reflect+3", "Point Breakthrough", "Fortification+2",
             "Charge Attack UP+1", "Ceaseless", "Rush", "Obscurity", "Solid Determination",
             "Crit Conversion", "Vigorous" }, ReadSheet().ActiveSkills!.Select(s => s.Name));
+        Assert.All(ReadSheet().ActiveSkills!, skill => Assert.False(string.IsNullOrWhiteSpace(skill.Description), skill.Name));
+    }
+    [Fact]
+    public void ActiveAndZenithSkillsExposeTheirDescriptions()
+    {
+        Assert.Contains("attack power", SkillDescriptionCatalog.Find("Strong Attack+6")!, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("affinity", SkillDescriptionCatalog.Find("Crit Conversion")!, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("skill slots", SkillDescriptionCatalog.Find("Skill Slots Up+1", true)!, StringComparison.OrdinalIgnoreCase);
+        var activeIds = new ushort[19]; activeIds[0] = 524;
+        blocks[0xDC6C31C] = Words(activeIds);
+        Assert.Contains("attack power", ReadSheet().ActiveSkills!.Single().Description!, StringComparison.OrdinalIgnoreCase);
     }
     [Fact]
     public void UnknownSkillIdsAreOmittedAndAutomaticSourcesFollowTheOriginalOffsets()
