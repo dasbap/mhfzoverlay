@@ -10,6 +10,8 @@ AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher=RainOverlay
 DefaultDirName={localappdata}\Programs\RainOverlay
+UsePreviousAppDir=yes
+UsePreviousGroup=yes
 DefaultGroupName=RainOverlay
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
@@ -48,4 +50,4 @@ Name: "{autodesktop}\RainOverlay"; Filename: "{app}\RainOverlay.exe"; Tasks: des
 Name: "{group}\Uninstall RainOverlay"; Filename: "{uninstallexe}"
 
 [Run]
-Filename: "{app}\RainOverlay.exe"; Description: "Lancer RainOverlay"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\RainOverlay.exe"; Description: "Lancer RainOverlay"; Flags: nowait runasoriginaluser

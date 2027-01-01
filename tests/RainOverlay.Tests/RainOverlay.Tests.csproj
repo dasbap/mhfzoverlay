@@ -2,6 +2,8 @@
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../src/RainOverlay.App/Themes/Readable.xaml" LogicalName="RainOverlay.Readable.xaml" />
+    <Compile Include="../../src/RainOverlay.App/BuildInfo.cs" Link="App/BuildInfo.cs" />
+    <Compile Include="../../src/RainOverlay.App/UpdateService.cs" Link="App/UpdateService.cs" />
     <Compile Include="../../src/RainOverlay.App/Settings.cs" Link="App/Settings.cs" />
     <Compile Include="../../src/RainOverlay.App/SettingsStore.cs" Link="App/SettingsStore.cs" />
     <Compile Include="../../src/RainOverlay.App/CrashDiagnostics.cs" Link="App/CrashDiagnostics.cs" />

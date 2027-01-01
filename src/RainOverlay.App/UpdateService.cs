@@ -53,6 +53,12 @@ internal static class UpdateService
         return new(false, tag, null, $"La version {tag} existe, mais l'installateur RainOverlay-Setup-{normalized}.exe est absent.", null);
     }
 
+    internal static string BuildInstallerArguments(string installDirectory)
+    {
+        string directory = Path.GetFullPath(installDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return $"/SILENT /SUPPRESSMSGBOXES /NORESTART /DIR=\"{directory}\"";
+    }
+
     public static async Task<string> DownloadAndStartInstallerAsync(UpdateCheckResult update, CancellationToken cancellationToken = default)
     {
         if (!update.Available || update.DownloadUrl is null) throw new InvalidOperationException("Aucune mise à jour téléchargeable.");
@@ -73,7 +79,7 @@ internal static class UpdateService
                 if (!actual.Equals(update.Sha256, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("La vérification SHA-256 de l'installateur a échoué.");
             }
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, Arguments = BuildInstallerArguments(AppContext.BaseDirectory) });
             return path;
         }
         catch
