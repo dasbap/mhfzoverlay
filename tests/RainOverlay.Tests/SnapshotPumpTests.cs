@@ -67,7 +67,8 @@ public class SnapshotPumpTests
         {
             await blocked.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Single(pump.Latest.Monsters);
-            Assert.Empty(pump.LatestAt(Environment.TickCount64 + 1000).Monsters);
+            Assert.Single(pump.LatestAt(Environment.TickCount64 + 500).Monsters);
+            Assert.Empty(pump.LatestAt(Environment.TickCount64 + 1500).Monsters);
             pump.Dispose();
         }
         finally { release.Set(); }

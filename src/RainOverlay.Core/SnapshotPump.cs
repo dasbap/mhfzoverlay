@@ -37,7 +37,7 @@ public sealed class SnapshotPump : IDisposable
     }
     public OverlaySnapshot Latest => LatestAt(Environment.TickCount64);
     internal OverlaySnapshot LatestAt(long now) => Volatile.Read(ref stopped) != 0 ? OverlaySnapshot.Empty("Lecture arrêtée.")
-        : now - Interlocked.Read(ref sampledAt) > 250
+        : now - Interlocked.Read(ref sampledAt) > 1000
         ? OverlaySnapshot.Empty("Lecture indisponible ou en retard.") : Volatile.Read(ref latest);
     public void Dispose()
     {

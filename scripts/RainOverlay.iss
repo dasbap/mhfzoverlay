@@ -1,6 +1,7 @@
 #define MyAppName "RainOverlay"
 #define MyAppVersion GetEnv("RAINOVERLAY_VERSION")
 #define SourceDir GetEnv("RAINOVERLAY_SOURCE")
+#define RepoDir GetEnv("RAINOVERLAY_ROOT")
 #define OutputDir GetEnv("RAINOVERLAY_OUTPUT")
 #define MyAppSuffix GetEnv("RAINOVERLAY_SUFFIX")
 
@@ -35,6 +36,7 @@ Name: "desktopicon"; Description: "Créer un raccourci sur le bureau"; GroupDesc
 
 [Files]
 Source: "{#SourceDir}\RainOverlay.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#RepoDir}\src\RainOverlay.App\Assets\RainOverlay.ico"; DestDir: "{app}"; DestName: "RainOverlay.ico"; Flags: ignoreversion
 Source: "{#SourceDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\LICENSE.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
@@ -46,8 +48,8 @@ Source: "{#SourceDir}\DOTNET-ThirdPartyNotices.txt"; DestDir: "{app}"; Flags: ig
 #endif
 
 [Icons]
-Name: "{group}\RainOverlay"; Filename: "{app}\RainOverlay.exe"
-Name: "{autodesktop}\RainOverlay"; Filename: "{app}\RainOverlay.exe"; Tasks: desktopicon
+Name: "{group}\RainOverlay"; Filename: "{app}\RainOverlay.exe"; IconFilename: "{app}\RainOverlay.ico"; IconIndex: 0
+Name: "{autodesktop}\RainOverlay"; Filename: "{app}\RainOverlay.exe"; IconFilename: "{app}\RainOverlay.ico"; IconIndex: 0; Tasks: desktopicon
 Name: "{group}\Uninstall RainOverlay"; Filename: "{uninstallexe}"
 
 [Run]

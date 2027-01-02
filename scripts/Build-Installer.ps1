@@ -26,6 +26,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Application build failed.' }
 if (!(Test-Path -LiteralPath (Join-Path $payload 'RainOverlay.exe'))) { throw 'Published executable is missing.' }
 [IO.Directory]::CreateDirectory($installerDir) | Out-Null
 $env:RAINOVERLAY_VERSION = $version
+$env:RAINOVERLAY_ROOT = $root
 $env:RAINOVERLAY_SOURCE = $payload
 $env:RAINOVERLAY_OUTPUT = $installerDir
 $env:RAINOVERLAY_SUFFIX = $suffix
