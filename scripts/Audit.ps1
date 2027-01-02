@@ -1,4 +1,4 @@
-﻿param([string]$Binary = '')
+param([string]$Binary = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $source = Join-Path $root 'src'
@@ -41,4 +41,14 @@ if ($Binary) {
     if ($ascii -notmatch 'requestedExecutionLevel level="asInvoker"') { throw 'asInvoker missing from binary' }
     Get-FileHash -LiteralPath $resolved -Algorithm SHA256
 }
+$icon = Join-Path $source 'RainOverlay.App\Assets\RainOverlay.ico'
+$png = Join-Path $source 'RainOverlay.App\Assets\RainOverlay.png'
+$project = Get-Content (Join-Path $source 'RainOverlay.App\RainOverlay.App.csproj') -Raw
+$tray = Get-Content (Join-Path $source 'RainOverlay.App\TrayMenu.cs') -Raw
+$installer = Get-Content (Join-Path $root 'scripts\RainOverlay.iss') -Raw
+if (!(Test-Path $icon) -or !(Test-Path $png)) { throw 'Application logo assets are missing.' }
+if ($project -notmatch '<ApplicationIcon>Assets\\RainOverlay[.]ico</ApplicationIcon>' -or $project -notmatch 'Assets/RainOverlay[.]ico' -or $project -notmatch 'Assets/RainOverlay[.]png') { throw 'Application logo assets are not wired into the project.' }
+if ($tray -notmatch 'pack://application:,,,/Assets/RainOverlay[.]ico') { throw 'Tray icon is not loaded from the packaged resource.' }
+if ($installer -notmatch 'SetupIconFile=..\\src\\RainOverlay[.]App\\Assets\\RainOverlay[.]ico') { throw 'Installer icon does not use the application logo.' }
+
 Write-Output 'Static checks passed. No application was launched.'

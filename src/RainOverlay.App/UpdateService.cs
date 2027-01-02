@@ -47,10 +47,41 @@ internal static class UpdateService
             if (!name.Equals($"RainOverlay-Setup-{normalized}.exe", StringComparison.OrdinalIgnoreCase)) continue;
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || uri.Host != "github.com")
                 return new(false, tag, null, "L'adresse de téléchargement de la release est invalide.", null);
-            string? sha256 = digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ? digest[7..] : null;
+            string? sha256 = ParseSha256Digest(digest);
+            if (sha256 is null)
+            {
+                string checksumName = $"RainOverlay-Setup-{normalized}.exe.sha256";
+                var checksumAsset = assets.EnumerateArray().FirstOrDefault(a => a.TryGetProperty("name", out var n) && string.Equals(n.GetString(), checksumName, StringComparison.OrdinalIgnoreCase));
+                if (checksumAsset.ValueKind == JsonValueKind.Object && checksumAsset.TryGetProperty("browser_download_url", out var checksumUrlElement))
+                {
+                    string checksumUrl = checksumUrlElement.GetString() ?? "";
+                    if (Uri.TryCreate(checksumUrl, UriKind.Absolute, out var checksumUri) && checksumUri.Scheme == Uri.UriSchemeHttps && checksumUri.Host == "github.com")
+                        sha256 = ParseSha256Text(await Client.GetStringAsync(checksumUri, cancellationToken));
+                }
+            }
+            if (sha256 is null && root.TryGetProperty("body", out var bodyElement))
+                sha256 = ParseSha256Text(bodyElement.GetString() ?? "");
+            if (sha256 is null) return new(false, tag, null, $"La version {tag} est disponible, mais son empreinte SHA-256 est absente ou invalide.", null);
             return new(true, tag, url, $"Une mise à jour est disponible : {tag} (version actuelle : {BuildInfo.Version}).", sha256);
         }
         return new(false, tag, null, $"La version {tag} existe, mais l'installateur RainOverlay-Setup-{normalized}.exe est absent.", null);
+    }
+
+    internal static string? ParseSha256Digest(string digest)
+    {
+        string value = digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ? digest[7..] : digest;
+        value = value.Trim();
+        return value.Length == 64 && value.All(Uri.IsHexDigit) ? value.ToLowerInvariant() : null;
+    }
+
+    internal static string? ParseSha256Text(string text)
+    {
+        foreach (string token in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        {
+            string? value = ParseSha256Digest(token);
+            if (value is not null) return value;
+        }
+        return null;
     }
 
     internal static string BuildInstallerArguments(string installDirectory)

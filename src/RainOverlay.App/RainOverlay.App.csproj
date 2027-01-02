@@ -6,14 +6,15 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\RainOverlay.ico</ApplicationIcon>
     <AssemblyName>RainOverlay</AssemblyName>
-    <Version>0.3.4</Version>
+    <Version>0.3.5</Version>
     <RuntimeIdentifier>win-x86</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
   <ItemGroup>
-    <Resource Include="Assets/RainOverlay.svg" />
+    <Resource Include="Assets/RainOverlay.png" />
+    <Resource Include="Assets/RainOverlay.ico" />
     <Resource Include="Assets/Equipment/*.png" />
     <Resource Include="Assets/Ferias/*.png" />
     <ProjectReference Include="../RainOverlay.Core/RainOverlay.Core.csproj" />

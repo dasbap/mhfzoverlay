@@ -14,7 +14,8 @@ internal sealed class TrayMenu : IDisposable
         menu.Items.Add("Déplacer les barres de PV", null, (_, _) => edit());
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Quitter RainOverlay", null, (_, _) => quit());
-        image = (Drawing.Icon)Drawing.SystemIcons.Application.Clone();
+        using var iconStream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/RainOverlay.ico", UriKind.Absolute))?.Stream ?? throw new InvalidOperationException("Icône RainOverlay introuvable.");
+        image = (Drawing.Icon)new Drawing.Icon(iconStream).Clone();
         icon = new Forms.NotifyIcon { Icon = image, Text = $"RainOverlay {BuildInfo.Version}", ContextMenuStrip = menu, Visible = true };
         icon.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) open(); };
     }
