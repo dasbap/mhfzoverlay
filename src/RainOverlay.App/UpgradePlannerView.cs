@@ -37,7 +37,11 @@ internal sealed class UpgradePlannerView : StackPanel
             foreach (var piece in reading.Pieces)
             {
                 var reference = catalog.Match(piece, reading.WeaponType);
-                if (reference == null) continue;
+                if (reference == null)
+                {
+                    rows.Children.Add(UnmatchedRow(piece));
+                    continue;
+                }
                 rows.Children.Add(Row(catalog, piece, reference));
             }
             if (rows.Children.Count == 0) rows.Children.Add(Text("Aucune correspondance exacte dans la référence Ferias."));
@@ -49,6 +53,14 @@ internal sealed class UpgradePlannerView : StackPanel
         }
     }
 
+    private static Border UnmatchedRow(EquipmentPiece piece)
+    {
+        var body = new StackPanel();
+        body.Children.Add(Text(piece.Slot + " · " + piece.Name, 14, true));
+        body.Children.Add(Text($"ID lu : 0x{piece.Id:X4}", 11));
+        body.Children.Add(Text("Équipement détecté, mais aucune correspondance exacte n’est disponible dans la référence Ferias. Il reste visible ; comparaison et recette indisponibles.", 12));
+        return new Border { Background = UiTheme.Brush("PanelBrush"), BorderBrush = UiTheme.Brush("ControlBrush"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(18), Margin = new Thickness(0, 0, 0, 12), Child = body };
+    }
     private Border Row(FeriasReferenceCatalog catalog, EquipmentPiece piece, ReferenceEquipment reference)
     {
         string id = piece.Slot + ":" + piece.Id;

@@ -8,9 +8,10 @@ public static class MonsterPartHealthReader
     public sealed record Sample(int Slot, int Species, long Entity, int? MonsterHealth, ushort[] RawWords, byte[] RawBlock);
     private sealed record Context(ushort Quest, ushort Area, byte Road, ushort Floor);
 
-    public static Sample? Read(Func<long, int, byte[]?> read, long engine, int slot)
+    public static Sample? Read(Func<long, int, byte[]?> read, long engine, int slot,
+        Func<Func<long, int, byte[]?>, long, bool>? validate = null)
     {
-        if (!MemoryModuleResolver.IsKnownHgeEngine(read, engine)) return null;
+        if (!(validate ?? MemoryModuleResolver.IsKnownHgeEngine)(read, engine)) return null;
         return ReadKnownEngine(read, engine, slot);
     }
 

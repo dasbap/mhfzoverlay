@@ -34,6 +34,7 @@ public sealed class Telemetry
     private readonly ObservedTonfaBlast[] tonfa = Enumerable.Range(0, 4).Select(_ => new ObservedTonfaBlast()).ToArray();
     private readonly Dictionary<int, (long Entity, int Id, int Health, long Total)> previous = new();
     private readonly Dictionary<int, (int Amount, long At)> lastLoss = new();
+    private readonly Dictionary<int, (long Entity, int Id, long At, MonsterPartReading[] Parts)> lastParts = new();
     private readonly string?[] knownRoster = new string?[4];
     private bool rosterGap;
     private readonly StableHealthSample[] stable = Enumerable.Range(0, 4).Select(_ => new StableHealthSample()).ToArray();
@@ -71,7 +72,7 @@ public sealed class Telemetry
     }
     private void ResetBaselines()
     {
-        tracker.NewEncounter(); previous.Clear(); lastLoss.Clear();
+        tracker.NewEncounter(); previous.Clear(); lastLoss.Clear(); lastParts.Clear();
         foreach (var health in stable) health.Reset();
         foreach (var effect in iceAge) effect.Reset();
         foreach (var effect in tonfa) effect.Reset();
@@ -79,7 +80,7 @@ public sealed class Telemetry
     private void InvalidateMonster(int slot)
     {
         if (previous.Remove(slot, out var old)) tracker.ForgetEncounter(old.Entity, old.Id);
-        lastLoss.Remove(slot); stable[slot].Reset(); iceAge[slot].Reset(); tonfa[slot].Reset();
+        lastLoss.Remove(slot); lastParts.Remove(slot); stable[slot].Reset(); iceAge[slot].Reset(); tonfa[slot].Reset();
     }
     public OverlaySnapshot Poll(long milliseconds)
     {
@@ -173,12 +174,23 @@ public sealed class Telemetry
                 deferredSample, deferred, blast, tracker.UnassignedDamage - unassignedBefore);
             previous[slot] = (sample.Entity, id, health.HasConfirmedValue ? health.Value : sample.Health, total);
             if (health.HasConfirmedValue)
+            {
+                var parts = MonsterPartHealth.Supported(id)
+                    ? MonsterPartHealth.From(MonsterPartHealthReader.Read(read, engine, slot, validate), id, sample.Entity)
+                    : Array.Empty<MonsterPartReading>();
+                if (parts.Length > 0)
+                    lastParts[slot] = (sample.Entity, id, milliseconds, parts);
+                else if (lastParts.TryGetValue(slot, out var cached)
+                    && cached.Entity == sample.Entity && cached.Id == id
+                    && milliseconds >= cached.At && milliseconds - cached.At <= 2000)
+                    parts = cached.Parts;
+                else
+                    lastParts.Remove(slot);
                 monsters.Add(new MonsterReading(slot, id, sample.Entity, health.Value, null, total, visibleLoss)
                 {
-                    Parts = MonsterPartHealth.Supported(id)
-                        ? MonsterPartHealth.From(MonsterPartHealthReader.Read(read, engine, slot), id, sample.Entity)
-                        : Array.Empty<MonsterPartReading>()
+                    Parts = parts
                 });
+            }
         }
         if (Context() != before) return Clear("Transition dÃ©tectÃ©e â€” donnÃ©es invalidÃ©es.");
         // No validated max HP/status/projection reader: never derive max from first observed HP.

@@ -61,6 +61,19 @@ public class RainPartyEquipmentTests
     }
 
     [Fact]
+    public void KeepsUnknownNonZeroArmorIdsVisibleForNativeActors()
+    {
+        long pointer = Engine + 0xDC6B750;
+        var gear = memory[pointer + 0x3A0].ToArray();
+        Put(gear, 0x32, 0x7ABC);
+        memory[pointer + 0x3A0] = gear;
+        var members = RainEquipmentReader.ReadPartyKnownEngine(Read, Engine);
+        var remote = Assert.Single(members.Where(member => member.Name == "Remote"));
+        var chest = Assert.Single(remote.Equipment.Pieces.Where(piece => piece.Slot == "Torse"));
+        Assert.Equal(0x7ABC, chest.Id);
+        Assert.Equal("ID 0x7ABC", chest.Name);
+    }
+    [Fact]
     public void NonHumanActorsAreNotPresentedAsPlayerEquipment()
     {
         long pointer = Engine + 0xDC6B750;

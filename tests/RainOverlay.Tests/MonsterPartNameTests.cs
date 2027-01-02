@@ -37,7 +37,7 @@ public class MonsterPartNameTests
     {
         var sample = new MonsterPartHealthReader.Sample(0, 21, 0x30000000, 16284, new ushort[10], new byte[80]);
         Assert.Empty(MonsterPartHealth.From(null, 21, sample.Entity));
-        Assert.Empty(MonsterPartHealth.From(sample with { MonsterHealth = null }, 21, sample.Entity));
+        Assert.Equal(9, MonsterPartHealth.From(sample with { MonsterHealth = null }, 21, sample.Entity).Length);
         Assert.Empty(MonsterPartHealth.From(sample, 21, sample.Entity + 0xEF0));
         Assert.Empty(MonsterPartHealth.From(sample with { Species = 22 }, 21, sample.Entity));
         Assert.Empty(MonsterPartHealth.From(sample with { Species = 255 }, 255, sample.Entity));

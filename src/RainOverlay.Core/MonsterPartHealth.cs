@@ -10,7 +10,7 @@ public static class MonsterPartHealth
 
     public static MonsterPartReading[] From(MonsterPartHealthReader.Sample? sample, int species, long entity)
     {
-        if (sample == null || !sample.MonsterHealth.HasValue || !Supported(species) || sample.Species != species || sample.Entity != entity
+        if (sample == null || !Supported(species) || sample.Species != species || sample.Entity != entity
             || sample.RawWords.Length != 10) return Array.Empty<MonsterPartReading>();
         return sample.RawWords.Select((value, index) => new { value, index, name = MonsterPartNameCatalog.French(species, index) })
             .Where(p => p.name != null && p.value != ushort.MaxValue)

@@ -117,8 +117,8 @@
    <TabItem x:Name="EquipmentTab" Header="Équipement">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
      <Border Style="{StaticResource Section}"><StackPanel>
-      <TextBlock Text="Membre sélectionné" FontSize="17" FontWeight="SemiBold"/><ComboBox x:Name="EquipmentPlayerSelector" Margin="0,10,0,0" MinHeight="34" ToolTip="Choisir un membre du lobby"/>
-      <TextBlock Text="Arme, cinq pieces d'armure et decorations des membres du lobby. Donnees lues directement dans le client." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,10,0,0"/>
+      <TextBlock Text="Membre sélectionné" FontSize="17" FontWeight="SemiBold"/><ComboBox x:Name="EquipmentPlayerSelector" Margin="0,10,0,0" MinHeight="34" ToolTip="Choisir un membre du groupe ou du lobby"/>
+      <TextBlock Text="Arme, cinq pieces d'armure et decorations des membres du groupe ou du lobby. Donnees lues directement dans le client." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,10,0,0"/>
       <TextBlock Text="Talents, resistances et statistiques individuelles des autres membres encore en cours de decodage. Niveaux d'armure et points par piece non valides." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" Margin="0,8,0,0"/>
       <TextBlock x:Name="EquipmentEmpty" Text="Équipement indisponible. La connexion au jeu se contrôle dans Général." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,14,0,0"/>
      </StackPanel></Border>

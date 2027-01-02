@@ -198,9 +198,9 @@ public static class RainEquipmentReader
         })
         {
             int id = BitConverter.ToUInt16(gear, part.Item4);
-            var name = RainGearNameCatalog.Find(part.Item3, id) ?? GearCatalog.Find(part.Item2, id);
-            if (name != null)
-                pieces.Add(new(part.Item1, id, name, null, Decorations(gear, part.Item4), Array.Empty<EquipmentSigil>()));
+            if (id == 0) continue;
+            var name = RainGearNameCatalog.Find(part.Item3, id) ?? GearCatalog.Find(part.Item2, id) ?? $"ID 0x{id:X4}";
+            pieces.Add(new(part.Item1, id, name, null, Decorations(gear, part.Item4), Array.Empty<EquipmentSigil>()));
         }
     }
 

@@ -10,6 +10,7 @@ public partial class ControlsWindow : Window
     private ElementalDefenseRow[] defenseRows = Array.Empty<ElementalDefenseRow>();
     private string? equipmentKey;
     private string? partyEquipmentKey;
+    private string? equipmentSelectorKey;
     private EquipmentReading? equipment;
     private PartyEquipmentReading[] partyEquipment = Array.Empty<PartyEquipmentReading>();
     private LobbyMemberReading[] lobbyMembers = Array.Empty<LobbyMemberReading>();
@@ -29,14 +30,14 @@ public partial class ControlsWindow : Window
         {
             if (ReferenceEquals(e.Source, MenuTabs))
             {
-                upgrades.UpdateEquipment(UpgradeTab.IsSelected && IsVisible ? equipment : null);
+                upgrades.UpdateEquipment(UpgradeTab.IsSelected && IsVisible ? SelectedEquipment() : null);
                 EquipmentRequested?.Invoke((EquipmentTab.IsSelected || UpgradeTab.IsSelected || GroupTab.IsSelected) && IsVisible);
                 LobbyRequested?.Invoke((LobbyTab.IsSelected || EquipmentTab.IsSelected) && IsVisible);
             }
         };
         IsVisibleChanged += (_, _) =>
         {
-            upgrades.UpdateEquipment(UpgradeTab.IsSelected && IsVisible ? equipment : null);
+            upgrades.UpdateEquipment(UpgradeTab.IsSelected && IsVisible ? SelectedEquipment() : null);
             EquipmentRequested?.Invoke((EquipmentTab.IsSelected || UpgradeTab.IsSelected || GroupTab.IsSelected) && IsVisible);
                 LobbyRequested?.Invoke((LobbyTab.IsSelected || EquipmentTab.IsSelected) && IsVisible);
         };
@@ -58,9 +59,6 @@ public partial class ControlsWindow : Window
         {
             lobbyKey = nextLobbyKey;
             LobbyGrid.ItemsSource = snapshot.LobbyMembers.Select(m => new { m.Index, m.Name, EquipmentStatus = m.Equipment == null ? "Non décodé" : $"{m.Equipment.Pieces.Length} pièce(s)" }).ToArray();
-            var selectedName = selectedPlayerName;
-            EquipmentPlayerSelector.ItemsSource = snapshot.LobbyMembers.Select(m => m.Name).ToArray();
-            if (selectedName != null && snapshot.LobbyMembers.Any(m => string.Equals(m.Name, selectedName, StringComparison.OrdinalIgnoreCase))) EquipmentPlayerSelector.SelectedItem = selectedName;
             LobbyStatusText.Text = snapshot.LobbyMembers.Length > 0 ? $"{snapshot.LobbyMembers.Length} joueur(s) détecté(s)." : "Liste des joueurs indisponible.";
         }
         var rows = ElementalDefenseTable.From(snapshot);
@@ -70,6 +68,12 @@ public partial class ControlsWindow : Window
             GroupDefenseGrid.ItemsSource = rows;
         }
         GroupDefenseGrid.Visibility = snapshot.Context == GameContext.Quest ? Visibility.Visible : Visibility.Collapsed;
+    }
+    private EquipmentReading? SelectedEquipment()
+    {
+        if (selectedPlayerName == null) return equipment;
+        return lobbyMembers.FirstOrDefault(m => string.Equals(m.Name, selectedPlayerName, StringComparison.OrdinalIgnoreCase))?.Equipment
+            ?? partyEquipment.FirstOrDefault(m => string.Equals(m.Name, selectedPlayerName, StringComparison.OrdinalIgnoreCase))?.Equipment;
     }
     private void SelectPlayer(string? name)
     {
@@ -89,10 +93,21 @@ public partial class ControlsWindow : Window
 
     public void UpdateEquipment(EquipmentReading? current, PartyEquipmentReading[]? members = null, LobbyMemberReading[]? lobby = null)
     {
-        upgrades.UpdateEquipment(UpgradeTab.IsSelected && IsVisible ? current : null);
         equipment = current;
         partyEquipment = members ?? Array.Empty<PartyEquipmentReading>();
         lobbyMembers = lobby ?? Array.Empty<LobbyMemberReading>();
+        var selectorNames = lobbyMembers.Select(m => m.Name).Concat(partyEquipment.Select(m => m.Name)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var selectorKey = string.Join("|", selectorNames);
+        if (equipmentSelectorKey != selectorKey)
+        {
+            equipmentSelectorKey = selectorKey;
+            EquipmentPlayerSelector.ItemsSource = selectorNames;
+            if (selectedPlayerName != null && selectorNames.Contains(selectedPlayerName, StringComparer.OrdinalIgnoreCase))
+                EquipmentPlayerSelector.SelectedItem = selectorNames.First(n => string.Equals(n, selectedPlayerName, StringComparison.OrdinalIgnoreCase));
+            else if (selectedPlayerName == null && partyEquipment.FirstOrDefault(m => m.IsLocal) is { } local)
+                EquipmentPlayerSelector.SelectedItem = local.Name;
+        }
+        upgrades.UpdateEquipment(UpgradeTab.IsSelected && IsVisible ? SelectedEquipment() : null);
         var partyKey = JsonSerializer.Serialize(partyEquipment);
         if (partyEquipmentKey != partyKey)
         {
